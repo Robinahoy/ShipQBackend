@@ -30,12 +30,25 @@ const getUserByClub = async (req, res) => {
     if (!clubUsers) {
       return res.json({ message: "No users under this club !", users: [] });
     }
+      const users = clubUsers.map((entry) => ({
+      id: entry.user.id,
+      name: entry.user.name,
+      email: entry.user.email,
+      is_active: entry.user.is_active,
+      createdAt: entry.user.createdAt,
+      updatedAt: entry.user.updatedAt,
+      club: {
+        id: entry.club.id,
+        name: entry.club.name,
+      },
+    }));
+
     return res.json({
       message: "Users fetched successfully !",
-      users: clubUsers,
+      users:users
     });
   } catch (e) {
-    console.error("Error fetching user by ID:", error);
+    console.error("Error fetching user by ID:", e.message);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
@@ -85,9 +98,45 @@ const deactivateUser = async (req, res) => {
   }
 };
 
+
+//User settings functions
+const getUserSettings = async (req, res) => {
+  try {
+    await jwt.verifyToken(req);
+    const userId = req.params.userId;
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required !" });
+    }
+    const settings = await userModel.findUserSettingsById(userId);
+    return res.status(200).json({ message: "User settings fetched successfully", settings });
+  } catch (error) {
+    console.error("Error fetching user settings:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Function to update user settings
+const updateUserSettings = async (req, res) => {
+  try { 
+    await jwt.verifyToken(req);
+    const userId = req.params.userId;
+    const data = req.body;
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required !" });
+    }
+    const updatedSettings = await userModel.updateUserSettings(data, userId);
+    return res.status(200).json({ message: "User settings updated successfully", settings: updatedSettings });
+  } catch (error) {
+    console.error("Error updating user settings:", error);  
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}
 module.exports = {
   getUserById,
   getUserByClub,
+  getUserSettings,
   updateUser,
+  updateUserSettings,
   deactivateUser
+  
 };

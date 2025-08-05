@@ -14,7 +14,7 @@ exports.verifyToken = async (req) => {
     : null;
 
   const token = headerToken;  
-  console.log("Extracted Token:", token); // 🔍
+  console.log("Extracted Token:", token); 
 
   if (!token) {
     throw new Error("Token is missing from both header and cookie");

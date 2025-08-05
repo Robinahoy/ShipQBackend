@@ -17,4 +17,13 @@ router.patch('/:clubId', clubController.updateClub)
 // Deactivate & Activate the club
 router.patch('/change-status/:clubId', clubController.changeClubStatus)
 
+
+
+// Settings routes
+
+router.get('/settings/:clubId', clubController.getClubSettings)
+
+router.patch('/settings', clubController.updateClubSettings)
+
+
 module.exports = router;

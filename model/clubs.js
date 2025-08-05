@@ -15,7 +15,7 @@ const findById = async (id) => {
   return club;
 };
 
-const create = async (name) => {
+const create = async (name,timezoneId) => {
   const club = await prisma.club.create({                               
     data: {
       name,
@@ -23,7 +23,16 @@ const create = async (name) => {
       updatedAt: now,
     },
   });
-  return club;
+
+  const clubSettings = await prisma.clubSettings.create({
+    data: {
+      clubId: club.id,
+      timezoneId: parseInt(timezoneId), // Default to 'Asia/Kolkata' or any default timezone
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+  return {club, clubSettings};
 };
 
 const update = async (data, id) => {
@@ -49,10 +58,40 @@ const udpateClubStatus = async (id, status) => {
   return club;
 };
 
+
+// Function to get club settings by club ID
+const updateClubSettings = async (data, clubId) => {
+  const clubSettings = await prisma.clubSettings.update({
+    where: { clubId: parseInt(clubId) },
+    data: {
+      ...data,
+      updatedAt: now,
+    },
+  });
+  return clubSettings;
+}
+
+
+// Function to get club settings by club ID
+const findClubSettingsById = async (clubId) => {
+  const clubSettings = await prisma.clubSettings.findUnique({
+    where: { 
+      clubId: parseInt(clubId)
+     },
+    include: {
+      timeZone: true, // Include the related TimeZone data
+    }
+  });
+  return clubSettings;
+};
+
+
 module.exports = {
   findAll,
   findById,
+  findClubSettingsById,
   create,
   update,
-  udpateClubStatus
+  udpateClubStatus,
+  updateClubSettings
 };

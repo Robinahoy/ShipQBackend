@@ -125,6 +125,7 @@ model PostChannel {
 model Platform {
   id           Int           @id @default(autoincrement())
   name         String        @unique
+  logoUrl      String?                         // For UI use  
   postChannels          PostChannel[] 
   channels              Channel[]
   integrationSettings   IntegrationSettings[]
@@ -198,17 +199,34 @@ model ProfileSettings {
   userId                 Int @unique
   notificationPreferences Json?
   theme                  String? @default("light")
-  is_active      Boolean          @default(true) 
+  is_active      Boolean          @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+ 
 }
 
 model ClubSettings {
-  id         Int     @id @default(autoincrement())
-  club       Club    @relation(fields: [clubId], references: [id])
-  clubId     Int @unique
-  timezone   String?
-  locale     String?
-  branding   Json?
-  is_active      Boolean          @default(true) 
+  id              Int     @id @default(autoincrement())
+  club            Club    @relation(fields: [clubId], references: [id])
+  clubId          Int     @unique
+  timezoneId      Int?
+  timeFormat      TimeFormat    @default(h12)
+  dateFormat      DateFormat    @default(DD_MM_YYYY)
+  startOfWeek     StartOfWeek   @default(Sunday)
+  locale          String?
+  branding        Json?
+  is_active       Boolean    @default(true) 
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  timeZone        TimeZone? @relation(fields: [timezoneId], references: [id])
+}
+
+
+model TimeZone {
+  id       Int           @id @default(autoincrement())
+  name     String        @unique      // e.g., 'Asia/Kolkata'
+  offset   String?                     // e.g., '+05:30'
+  clubs    ClubSettings[]             // One-to-many relation
 }
 
 // ------------------------------
@@ -321,4 +339,20 @@ enum NotificationType {
   FEEDBACK_RECEIVED
   SYSTEM_ALERT
   OTHERS
+}
+
+enum TimeFormat {
+  h12  // represents "12h"
+  h24  // represents "24h"
+}
+
+enum DateFormat {
+  DD_MM_YYYY   // represents "DD/MM/YYYY"
+  MM_DD_YYYY   // represents "MM/DD/YYYY"
+  YYYY_MM_DD   // optional: "YYYY/MM/DD"
+}
+
+enum StartOfWeek {
+  Sunday
+  Monday
 }

@@ -3,20 +3,22 @@ const jwt = require("../utils/jwt");
 const bcrypt = require("bcrypt");
 require("dotenv").config();
 const sendMail = require("../service/mailService");
+const { set } = require("../config/mail.config");
 
 //Function to check the user login
 const loginUser = async (req, res) => {
+  
   const { email, password } = req.body;
 
   try {
-    const response = await userModel.findByEmail(email);
+    const user = await userModel.findByEmail(email);
 
-    if (!response) {
+    if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
     // Compare the password with the hashed password stored in DB
-    const isMatch = await bcrypt.compare(password, response.password);
+    const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid password" });
@@ -24,14 +26,22 @@ const loginUser = async (req, res) => {
 
     const token = jwt.signToken(
       {
-        userEmail: response.email,
-        userName: response.name,
-        provider: system,
+        userEmail: user.email,
+        userName: user.name,
+        provider: "Local", // Assuming local login
       },
       "10h"
     );
 
-    return res.json({ message: "User login successful", token: token });
+    return res.json({
+      message: "User login successful",
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+      },
+      token: token,
+    });
   } catch (error) {
     console.error("Login error:", error);
     return res.status(500).json({ error: "Internal server error" });
@@ -65,6 +75,8 @@ const signupUser = async (req, res) => {
       provider,
     });
 
+    console.log("New user created:", newUser);
+
     //Generate JWT token
     const token = jwt.signToken(
       {
@@ -81,7 +93,6 @@ const signupUser = async (req, res) => {
         id: newUser.id,
         email: newUser.email,
         name: newUser.name,
-        provider: newUser.provider,
       },
       token: token,
     });
@@ -226,7 +237,6 @@ const resetPassword = async (req, res) => {
       .json({ error: "Something went wrong. Please try again later." });
   }
 };
-
 
 module.exports = {
   loginUser,

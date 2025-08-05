@@ -8,5 +8,10 @@ router.use('/users', require('./routes/user.routes'))
 
 router.use('/clubs', require('./routes/club.routes'))
 
+router.use('/time-zone', require('./routes/timezone.routes'))
+
+router.use('/platforms', require('./routes/platform.routes'))
+
+
 
 module.exports = router;
