@@ -18,7 +18,7 @@ router.use('/ideas', require('./routes/ideas.routes'))
 
 router.use('/roles', require('./routes/role.routes'))
 
-// router.use('/permissions', require('./routes/permission.routes'))
+router.use('/permissions', require('./routes/permission.routes'))
 
 // router.use('/role-permissions', require('./routes/rolePermission.routes'))
 

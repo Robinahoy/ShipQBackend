@@ -73,6 +73,7 @@ model Permission {
   id          Int               @id @default(autoincrement())
   name        String            @unique
   description String?
+  is_active      Boolean          @default(true)   
   rolePermissions RolePermission[]
 }
 
