@@ -32,9 +32,7 @@ const create = async (
   title,
   description,
   createdBy,
-  clubId,
-  createdAt,
-  updatedAt
+  clubId
 ) => {
   const idea = await prisma.idea.create({
     data: {

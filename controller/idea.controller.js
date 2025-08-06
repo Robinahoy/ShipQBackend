@@ -10,9 +10,24 @@ const getIdeasByClub = async (req, res) => {
       return res.status(400).json({ error: "Club ID is required" });
     }
     const idea = await ideaModel.findByClubId(clubId);
+
+    if (!idea || idea.length === 0) {
+      return res.status(200).json({ message: "No ideas found for this club" });
+    }
     return res
       .status(200)
-      .json({ message: "Ideas fetched successfully", ideas: idea });
+      .json({ message: "Ideas fetched successfully", ideas: idea.map(idea => ({
+        id: idea.id,
+        title: idea.title,
+        description: idea.description,
+        status: idea.status,
+        createdBy: idea.createdBy,
+        clubId: idea.clubId,
+        postId: idea.postId,
+        createdAt: idea.createdAt,
+        is_active: idea.is_active
+      }))
+      });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal Server Error" });
@@ -23,15 +38,25 @@ const getIdeasByClub = async (req, res) => {
 const getIdeasById = async (req, res) => {
   try {
     await jwt.verifyToken(req);
-    const id = req.params.id;
+    const id = req.params.ideaId;
     if (!id) {
       return res.status(400).json({ error: "Idea ID is required" });
     }
     const idea = await ideaModel.findById(id);
     if (!idea) {
-      return res.status(404).json({ error: "Invalid idead id !" });
+      return res.status(404).json({ error: "Invalid idea id !" });
     }
-    return res.status(200).json({ message: "Idea fetched successfully", idea });
+    return res.status(200).json({ message: "Idea fetched successfully", idea : {
+      id: idea.id,
+      title: idea.title,
+      description: idea.description,
+      status: idea.status,
+      createdBy: idea.createdBy,
+      clubId: idea.clubId,
+      postId: idea.postId,
+      createdAt: idea.createdAt,
+      is_active: idea.is_active
+    } });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal Server Error" });
@@ -41,12 +66,24 @@ const getIdeasById = async (req, res) => {
 //fetch ideas by user id
 const getIdeasByUserId = async (req, res) => {
   try {
-    await jwt.verifyToken(req);
-    const createdBy = req.user.id;
+    const decodedToken = await jwt.verifyToken(req);
+    const createdBy = decodedToken.userId;
     const ideas = await ideaModel.findByUserId(createdBy);
     return res
       .status(200)
-      .json({ message: "Ideas fetched successfully", ideas });
+      .json({ message: "Ideas fetched successfully", 
+        ideas: ideas.map(idea => ({
+          id: idea.id,
+          title: idea.title,
+          description: idea.description,
+          status: idea.status,
+          createdBy: idea.createdBy,
+          clubId: idea.clubId,
+          postId: idea.postId,
+          createdAt: idea.createdAt,
+          is_active: idea.is_active
+        }))
+      });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal Server Error" });
@@ -56,9 +93,9 @@ const getIdeasByUserId = async (req, res) => {
 //create idea
 const createIdea = async (req, res) => {
   try {
-    await jwt.verifyToken(req);
+    const decodedToken = await jwt.verifyToken(req);
     const { title, description, clubId } = req.body;
-    const createdBy = req.user.id;
+    const createdBy = decodedToken.userId;
 
     console.log("Creating idea for user:", createdBy);
 
@@ -67,7 +104,18 @@ const createIdea = async (req, res) => {
     }
 
     const idea = await ideaModel.create(title, description, createdBy, clubId);
-    return res.status(201).json({ message: "Idea created successfully", idea });
+    return res.status(201).json({ message: "Idea created successfully", idea : {
+      id: idea.id,
+      title: idea.title,
+      description: idea.description,
+      status : idea.status,
+      createdBy: idea.createdBy,
+      clubId: idea.clubId,
+      postId : idea.postId,
+      createdAt: idea.createdAt,
+      is_active: idea.is_active
+
+    } });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal Server Error" });
@@ -78,7 +126,7 @@ const createIdea = async (req, res) => {
 const udpateIdea = async (req, res) => {
   try {
     await jwt.verifyToken(req);
-    const id = req.params.id;
+    const id = req.params.ideaId;
     const data = req.body;
 
     if (!id) {
@@ -86,7 +134,18 @@ const udpateIdea = async (req, res) => {
     }
 
     const idea = await ideaModel.update(data, id);
-    return res.status(200).json({ message: "Idea updated successfully", idea });
+    return res.status(200).json({ message: "Idea updated successfully", idea : {
+      id: idea.id,
+      title: idea.title,
+      description: idea.description,
+      status: idea.status,
+      createdBy: idea.createdBy,
+      clubId: idea.clubId,
+      postId: idea.postId,
+      createdAt: idea.createdAt,
+      updatedAt: idea.updatedAt,
+      is_active: idea.is_active
+    } });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ error: "Internal Server Error" });
@@ -99,7 +158,7 @@ const udpateIdea = async (req, res) => {
 const deleteIdea = async (req, res) => {
   try {
     await jwt.verifyToken(req);
-    const id = req.params.id;
+    const id = req.params.ideaId;
 
     if (!id) {
       return res.status(400).json({ error: "Idea ID is required" });

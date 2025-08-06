@@ -83,6 +83,7 @@ model RolePermission {
   permission   Permission  @relation(fields: [permissionId], references: [id])
   permissionId Int
   is_active      Boolean          @default(true) 
+  udpatedAt    DateTime       @updatedAt
 }
 
 // ------------------------------
@@ -102,6 +103,7 @@ model Post {
   publishedAt  DateTime?
   postChannels PostChannel[]
   postApprovers PostApprover[]
+  ideas        Idea[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   is_active      Boolean      @default(true) 
@@ -115,17 +117,23 @@ model PostChannel {
   channel    Channel            @relation(fields: [channelId], references: [id])
   is_active  Boolean        @default(true) 
   channelId  Int
-  platformId Int
+  platformId Int  // Remove 
   platform   Platform        @relation(fields: [platformId], references: [id])
   instagram  InstagramPost?
   youtube    YouTubePost?
   linkedin   LinkedInPost?
 }
 
+// ------------------------------
+// Master  
+// ------------------------------
 model Platform {
   id           Int           @id @default(autoincrement())
   name         String        @unique
-  logoUrl      String?                         // For UI use  
+  logoUrl      String?                         
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  is_active      Boolean          @default(true) 
   postChannels          PostChannel[] 
   channels              Channel[]
   integrationSettings   IntegrationSettings[]
@@ -272,10 +280,26 @@ model Idea {
   createdBy   Int
   club        Club        @relation(fields: [clubId], references: [id])
   clubId      Int
+  postId      Int?        // Optional post ID if the idea is converted to a post
+  post        Post?       @relation(fields: [postId], references: [id])
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   is_active      Boolean          @default(true) 
+  media       Media[]
 }
+
+
+model Media {
+  id        Int      @id @default(autoincrement())
+  url       String
+  type      MediaType
+  idea      Idea     @relation(fields: [ideaId], references: [id])
+  ideaId    Int
+  caption   String?
+  createdAt DateTime @default(now())
+}
+
+
 
 model Feedback {
   id        Int      @id @default(autoincrement())
@@ -327,20 +351,6 @@ enum MailProvider {
   Zohomail
 }
 
-enum NotificationType {
-  POST_APPROVED
-  POST_REJECTED
-  IDEA_REVIEWED
-  IDEA_APPROVED
-  IDEA_REJECTED
-  CLUB_INVITE
-  CLUB_REMOVED
-  COMMENT_RECEIVED
-  FEEDBACK_RECEIVED
-  SYSTEM_ALERT
-  OTHERS
-}
-
 enum TimeFormat {
   h12  // represents "12h"
   h24  // represents "24h"
@@ -355,4 +365,27 @@ enum DateFormat {
 enum StartOfWeek {
   Sunday
   Monday
+}
+
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+enum NotificationType {
+  POST_APPROVED
+  POST_REJECTED
+  POST_PUBLISHED
+  POST_SCHEDULED
+  POST_FAILED_TO_PUBLISH
+  POST_EDITED
+  POST_DELETED
+  CLUB_INVITE
+  CLUB_REMOVED
+  FEEDBACK_RECEIVED
+  SYSTEM_ALERT
+  OTHERS
 }

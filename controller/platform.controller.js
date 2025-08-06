@@ -45,7 +45,13 @@ const createPlatform = async (req, res) => {
             return res.status(400).json({ error: "Platform name is required!" });
         }
         const newPlatform = await platformModel.create(name);
-        return res.status(201).json({ message: "Platform created successfully", platform: newPlatform });
+        return res.status(201).json({ message: "Platform created successfully", platform: {
+            id: newPlatform.id,
+            name: newPlatform.name,
+            logoUrl: newPlatform.logoUrl,
+            createdAt: newPlatform.createdAt,
+            is_active: newPlatform.is_active
+        } });
     } catch (error) {
         console.error("Error creating platform:", error);
         return res.status(500).json({ error: "Internal server error" });
@@ -66,8 +72,14 @@ const updatePlatform = async (req, res) => {
         else if (!data) {
             return res.status(400).json({ error: "No changes to be updated!" });
         }
-        const udpatedPlatform = await platformModel.update(data);
-        return res.status(200).json({ message: "Platform updated successfully", platform: udpatedPlatform });
+        const udpatedPlatform = await platformModel.update(data, platformId);
+        return res.status(200).json({ message: "Platform updated successfully", platform: {
+            id: udpatedPlatform.id,
+            name: udpatedPlatform.name,
+            logoUrl: udpatedPlatform.logoUrl,
+            updatedAt: udpatedPlatform.updatedAt,
+            is_active: udpatedPlatform.is_active
+        } });
     } catch (error) {
         console.error("Error updating platform:", error);
         return res.status(500).json({ error: "Internal server error" });

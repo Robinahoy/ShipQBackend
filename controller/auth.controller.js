@@ -4,6 +4,7 @@ const bcrypt = require("bcrypt");
 require("dotenv").config();
 const sendMail = require("../service/mailService");
 const { set } = require("../config/mail.config");
+const { findByUserId } = require("../model/notification");
 
 //Function to check the user login
 const loginUser = async (req, res) => {
@@ -26,6 +27,7 @@ const loginUser = async (req, res) => {
 
     const token = jwt.signToken(
       {
+        userId: user.id,
         userEmail: user.email,
         userName: user.name,
         provider: "Local", // Assuming local login
@@ -80,6 +82,7 @@ const signupUser = async (req, res) => {
     //Generate JWT token
     const token = jwt.signToken(
       {
+        userId: newUser.id,
         userEmail: newUser.email,
         userName: newUser.name,
         provider: newUser.provider,
