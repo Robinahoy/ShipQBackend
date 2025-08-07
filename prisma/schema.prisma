@@ -45,6 +45,7 @@ model Club {
   ideas         Idea[]
   feedbacks     Feedback[]
   emailAccounts EmailAccount[]
+  profileSettings   ProfileSettings[]  
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   is_active     Boolean          @default(true) 
@@ -207,6 +208,8 @@ model ProfileSettings {
   user                   User     @relation(fields: [userId], references: [id])
   userId                 Int @unique
   notificationPreferences Json?
+  defaultClubId            Int?
+  club              Club?    @relation(fields: [defaultClubId], references: [id])  // FIXED HERE
   theme                  String? @default("light")
   is_active      Boolean          @default(true)
   createdAt   DateTime @default(now())
@@ -309,7 +312,8 @@ model Feedback {
   club      Club?    @relation(fields: [clubId], references: [id])
   clubId    Int?
   message   String
-  type      String   // e.g. bug, suggestion, question
+  is_active Boolean   @default(true)
+  type      FeedbackType   // e.g. bug, suggestion, question
   resolved  Boolean  @default(false)
   createdAt DateTime @default(now())
 }
@@ -376,6 +380,15 @@ enum MediaType {
   DOCUMENT
 }
 
+enum FeedbackType {
+  BUG_REPORT
+  FEATURE_REQUEST
+  GENERAL_FEEDBACK
+  QUESTION
+  OTHERS
+}
+
+
 enum NotificationType {
   POST_APPROVED
   POST_REJECTED
@@ -390,3 +403,5 @@ enum NotificationType {
   SYSTEM_ALERT
   OTHERS
 }
+
+

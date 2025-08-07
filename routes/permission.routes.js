@@ -1,16 +1,16 @@
 const express= require('express')
 const router = express.Router()
 
-const premissionController = require('../controller/permission.controller')
+const permissionController = require('../controller/permission.controller')
 
-router.get('/', premissionController.getAllPermissions)
+router.get('/', permissionController.getAllPermissions)
 
-router.get('/:permissionId', premissionController.getPermissionById)
+router.get('/:permissionId', permissionController.getPermissionById)
 
-router.post('/', premissionController.createPermission)
+router.post('/', permissionController.createPermission)
 
-router.patch('/:permissionId', premissionController.updatePermission)
+router.patch('/:permissionId', permissionController.updatePermission)
  
-router.patch('/:permissionId/delete', premissionController.softDeletePermission)
+router.patch('/:permissionId/delete', permissionController.softDeletePermission)
 
 module.exports = router;

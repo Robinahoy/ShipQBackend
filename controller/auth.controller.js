@@ -249,4 +249,4 @@ module.exports = {
   resetPassword,
 };
 
-// Note : Have to configure an authorization middleware for all the controllers
+// Note : Have to change the reposne for login and signUp so that it should return userId, default clubId and then the roleId

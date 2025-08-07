@@ -20,7 +20,10 @@ router.use('/roles', require('./routes/role.routes'))
 
 router.use('/permissions', require('./routes/permission.routes'))
 
-// router.use('/role-permissions', require('./routes/rolePermission.routes'))
+router.use('/role-permissions', require('./routes/rolePermission.routes'))
+
+router.use('/feedback', require('./routes/feedback.routes'))
+
 
 
 
