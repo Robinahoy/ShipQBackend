@@ -48,6 +48,21 @@ const findAll = async () => {
 }
 
 
+const findRolePermissionsById = async (roleId) => {
+    const permissions = await prisma.rolePermission.findMany({
+        where: {
+            roleId : parseInt(roleId)
+        }, include : {
+            permission : {
+                select : {
+                    name : true
+                }
+            }
+        }
+    })
+    return permissions;
+}
+
 const create = async (roleId, permissionId) => {
     console.log("Role and permission IDs", roleId, permissionId);
     const rolePermission = await prisma.rolePermission.create({
@@ -93,5 +108,6 @@ module.exports = {
     findById,
     create,
     update,
-    softDeleteRolePermission
+    softDeleteRolePermission,
+    findRolePermissionsById
 }

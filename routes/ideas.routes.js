@@ -1,9 +1,11 @@
 const express= require('express')
 const router = express.Router()
+const { authMiddleware, authorizePermission } = require('../middleware/authMiddleware');
 
 const ideasController = require('../controller/idea.controller')
 
-router.get('/club/:clubId', ideasController.getIdeasByClub)
+// configured authorization routes here !!
+router.get('/club/:clubId', authMiddleware, authorizePermission('poster_create'), ideasController.getIdeasByClub)
 
 router.get('/:ideaId', ideasController.getIdeasById)
 

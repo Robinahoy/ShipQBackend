@@ -5,6 +5,7 @@ require("dotenv").config();
 const sendMail = require("../service/mailService");
 const { set } = require("../config/mail.config");
 const { findByUserId } = require("../model/notification");
+const userService = require("../service/userService");
 
 //Function to check the user login
 const loginUser = async (req, res) => {
@@ -24,12 +25,19 @@ const loginUser = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid password" });
     }
+    
+  // Function to Fetch the user's default club and the role associated with it !
+  const userDefaults = await userService.userDefaults(user.id);
+
+  console.log('The user defaults are:',userDefaults);
 
     const token = jwt.signToken(
       {
         userId: user.id,
         userEmail: user.email,
         userName: user.name,
+        clubId : userDefaults.clubId,
+        roleId : userDefaults.role.id,
         provider: "Local", // Assuming local login
       },
       "10h"
@@ -52,11 +60,11 @@ const loginUser = async (req, res) => {
 
 //Function to create an new user
 const signupUser = async (req, res) => {
-  const { email, name, password, provider } = req.body;
+  const { email, name, password, clubId, provider } = req.body;
 
   try {
     // Validate required fields
-    if (!email || !password || !name || !provider) {
+    if (!email || !password || !name || !provider || !clubId) {
       return res.status(400).json({ error: "Required fields are missing!" });
     }
 
@@ -74,8 +82,15 @@ const signupUser = async (req, res) => {
       email,
       password: hashedPassword,
       name,
+      clubId,
       provider,
     });
+    
+    // create settings
+    const userSettings = await userModel.createUserSettings(newUser.id, clubId);
+
+    // assign club default roles to user
+    const userClubRole = await userModel.assignDefaultRoles(userSettings.userId, userSettings.defaultClubId)
 
     console.log("New user created:", newUser);
 
@@ -85,6 +100,8 @@ const signupUser = async (req, res) => {
         userId: newUser.id,
         userEmail: newUser.email,
         userName: newUser.name,
+        clubId : userSettings.defaultClubId,
+        roleId : userClubRole.roleId,
         provider: newUser.provider,
       },
       "10h"

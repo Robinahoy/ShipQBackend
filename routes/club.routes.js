@@ -23,7 +23,7 @@ router.patch('/change-status/:clubId', clubController.changeClubStatus)
 
 router.get('/settings/:clubId', clubController.getClubSettings)
 
-router.patch('/settings', clubController.updateClubSettings)
+router.patch('/settings/:clubId', clubController.updateClubSettings)
 
 
 module.exports = router;

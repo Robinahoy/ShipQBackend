@@ -60,6 +60,9 @@ model UserClubRole {
   role     Role   @relation(fields: [roleId], references: [id])
   roleId   Int
   is_active      Boolean          @default(true) 
+
+  @@unique([userId, clubId]) //  This enforces one role per club per user
+
 }
 
 model Role {
@@ -68,6 +71,7 @@ model Role {
   is_active      Boolean          @default(true) 
   permissions RolePermission[]
   userClubRoles UserClubRole[]
+  clubSettings ClubSettings []
 }
 
 model Permission {
@@ -222,6 +226,7 @@ model ClubSettings {
   club            Club    @relation(fields: [clubId], references: [id])
   clubId          Int     @unique
   timezoneId      Int?
+  defaultUserRole            Int?
   timeFormat      TimeFormat    @default(h12)
   dateFormat      DateFormat    @default(DD_MM_YYYY)
   startOfWeek     StartOfWeek   @default(Sunday)
@@ -230,6 +235,7 @@ model ClubSettings {
   is_active       Boolean    @default(true) 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  role              Role?    @relation(fields: [defaultUserRole], references: [id])  // FIXED HERE  
   timeZone        TimeZone? @relation(fields: [timezoneId], references: [id])
 }
 

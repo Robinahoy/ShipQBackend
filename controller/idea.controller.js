@@ -4,7 +4,6 @@ const ideaModel = require("../model/ideas");
 //Ideas by club id
 const getIdeasByClub = async (req, res) => {
   try {
-    await jwt.verifyToken(req);
     const clubId = req.params.clubId;
     if (!clubId) {
       return res.status(400).json({ error: "Club ID is required" });
