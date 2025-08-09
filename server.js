@@ -4,15 +4,22 @@ const passport = require("passport");
 const compression = require('compression');
 require("./service/authService"); // Your Passport Google strategy config
 const apiRoutes = require("./routes.config"); // Your API routes
-
+const cors = require('cors');
 const app = express();
 const port = 3000;
+// Cors origin which enables from all origins
 
 // Enable compression for all responses
 app.use(compression());
 
 // Middleware to parse JSON requests
 app.use(express.json());
+
+// CORS config
+app.use(cors({
+  origin: "http://localhost:5173", // your frontend URL
+  credentials: true
+}));
 
 // Setup session (required by Passport for OAuth)
 app.use(
