@@ -6,7 +6,7 @@ require("./service/authService"); // Your Passport Google strategy config
 const apiRoutes = require("./routes.config"); // Your API routes
 const cors = require('cors');
 const app = express();
-const port = 3000;
+const port = 5000;
 // Cors origin which enables from all origins
 
 // Enable compression for all responses
