@@ -24,6 +24,9 @@ router.use('/role-permissions', require('./routes/rolePermission.routes'))
 
 router.use('/feedback', require('./routes/feedback.routes'))
 
+//router for youtube 
+router.use('/youtube',require('./routes/youtube_integration.routes'))
+
 
 
 module.exports = router;
