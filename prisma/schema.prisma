@@ -171,6 +171,7 @@ model Channel {
   is_active    Boolean       @default(true)
   platformId   Int
   refreshToken String
+  expiryDate   DateTime?
   club         Club          @relation(fields: [clubId], references: [id])
   platform     Platform      @relation(fields: [platformId], references: [id])
   postChannels PostChannel[]

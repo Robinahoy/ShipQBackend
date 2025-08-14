@@ -1,9 +1,10 @@
 const { number } = require("zod");
 const { prisma } = require("../config/prisma.config");
 
-const fetchUserGoogleAuthTokenModel = async (clubId) => {
+const fetchUserGoogleAuthTokenModel = async (clubId,channelId) => {
     console.log("Check f g token ")
-    function makeResponse(status, message, token = null) {
+    function makeResponse(status, message, token = {}) {
+        console.log("Res in model:",status,message,token)
         return { status, message, token };
     }
 
@@ -11,8 +12,8 @@ const fetchUserGoogleAuthTokenModel = async (clubId) => {
         // Check if the club exists and is active
         const checkExistingClub = await prisma.club.findFirst({
             where: {
-                id:number(clubId),
-                bactive: true
+                id:clubId,
+                is_active: true
             }
         });
 
@@ -23,8 +24,8 @@ const fetchUserGoogleAuthTokenModel = async (clubId) => {
         // Fetch integration settings for the club
         const club = await prisma.channel.findFirst({
             where: {
-                clubId: clubId,
-                bactive: true
+                id: channelId,
+                is_active: true
             },
             select: {
                 accessToken: true,
@@ -37,7 +38,7 @@ const fetchUserGoogleAuthTokenModel = async (clubId) => {
         }
         console.log("Token data : ",club)
 
-        return makeResponse(200, "Access token fetched", club);
+        return makeResponse(200, "Access token fetched", {access_token:club.accessToken,refresh_token:club.refreshToken});
 
     } catch (e) {
         return makeResponse(500, `Error in fetching access token: ${e.message}`);
