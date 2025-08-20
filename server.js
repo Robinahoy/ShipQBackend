@@ -21,7 +21,7 @@ app.use(cors({
   credentials: true
 }));
 
-// Setup session (required by Passport for OAuth)
+// Setup session (required by Passport for OAuth) 
 app.use(
   session({
     secret: "your-secret-key", // Use env var in production!
