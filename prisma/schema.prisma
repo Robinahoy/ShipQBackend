@@ -1,344 +1,313 @@
-  // This is your Prisma schema file,
-  // learn more about it in the docs: https://pris.ly/d/prisma-schema
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
 
-  // Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-  // Try Prisma Accelerate: https://pris.ly/cli/accelerate- 
-
-  generator client {
-    provider = "prisma-client-js"
-    output   = "../generated/prisma"
-  }
-
-  datasource db {
-    provider = "postgresql" 
-    url      = env("DATABASE_URL")
-  }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
 
 model User {
-  id             Int              @id @default(autoincrement())
-  email          String           @unique
-  name           String?
-  password       String?
-  provider       AuthProvider?   
-  is_active      Boolean          @default(true)    
-  profile        ProfileSettings?
-  userClubRoles  UserClubRole[]
-  posts          Post[]
-  ideas          Idea[]
-  notifications  Notification[]
-  feedbacks      Feedback[]
-  auditLogs      AuditLog[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id            Int              @id @default(autoincrement())
+  email         String           @unique
+  name          String?
+  password      String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  is_active     Boolean          @default(true)
+  provider      AuthProvider?
+  auditLogs     AuditLog[]
+  feedbacks     Feedback[]
+  ideas         Idea[]
+  notifications Notification[]
+  posts         Post[]
+  profile       ProfileSettings?
+  userClubRoles UserClubRole[]
 }
 
 model Club {
-  id            Int              @id @default(autoincrement())
-  name          String
-  profilePicture String?
-  description   String?
-  settings      ClubSettings?
-  userClubRoles UserClubRole[]
-  channels      Channel[]
-  integrations  IntegrationSettings[]
-  posts         Post[]
-  ideas         Idea[]
-  feedbacks     Feedback[]
-  emailAccounts EmailAccount[]
-  profileSettings   ProfileSettings[]  
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-  is_active     Boolean          @default(true) 
+  id              Int                   @id @default(autoincrement())
+  name            String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  is_active       Boolean               @default(true)
+  profilePicture  String?
+  description     String?
+  channels        Channel[]
+  settings        ClubSettings?
+  emailAccounts   EmailAccount[]
+  feedbacks       Feedback[]
+  ideas           Idea[]
+  integrations    IntegrationSettings[]
+  posts           Post[]
+  profileSettings ProfileSettings[]
+  userClubRoles   UserClubRole[]
 }
 
 model UserClubRole {
-  id       Int    @id @default(autoincrement())
-  user     User   @relation(fields: [userId], references: [id])
-  userId   Int
-  club     Club   @relation(fields: [clubId], references: [id])
-  clubId   Int
-  role     Role   @relation(fields: [roleId], references: [id])
-  roleId   Int
-  is_active      Boolean          @default(true) 
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  clubId    Int
+  roleId    Int
+  is_active Boolean @default(true)
+  club      Club    @relation(fields: [clubId], references: [id])
+  role      Role    @relation(fields: [roleId], references: [id])
+  user      User    @relation(fields: [userId], references: [id])
 
-  @@unique([userId, clubId]) //  This enforces one role per club per user
-
+  @@unique([userId, clubId])
 }
 
 model Role {
-  id          Int              @id @default(autoincrement())
-  name        String           @unique
-  is_active      Boolean          @default(true) 
-  permissions RolePermission[]
+  id            Int              @id @default(autoincrement())
+  name          String           @unique
+  is_active     Boolean          @default(true)
+  clubSettings  ClubSettings[]
+  permissions   RolePermission[]
   userClubRoles UserClubRole[]
-  clubSettings ClubSettings []
 }
 
 model Permission {
-  id          Int               @id @default(autoincrement())
-  name        String            @unique
-  description String?
-  is_active      Boolean          @default(true)   
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  description     String?
+  is_active       Boolean          @default(true)
   rolePermissions RolePermission[]
 }
 
 model RolePermission {
-  id           Int         @id @default(autoincrement())
-  role         Role        @relation(fields: [roleId], references: [id])
+  id           Int        @id @default(autoincrement())
   roleId       Int
-  permission   Permission  @relation(fields: [permissionId], references: [id])
   permissionId Int
-  is_active      Boolean          @default(true) 
-  udpatedAt    DateTime       @updatedAt
+  is_active    Boolean    @default(true)
+  udpatedAt    DateTime   @updatedAt
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  role         Role       @relation(fields: [roleId], references: [id])
 }
 
-// ------------------------------
-// Posts & Publishing
-// ------------------------------
 model Post {
-  id           Int            @id @default(autoincrement())
-  club         Club           @relation(fields: [clubId], references: [id])
-  clubId       Int
-  User         User           @relation(fields: [createdBy], references: [id])
-  createdBy    Int
-  content      String?
-  title        String?
-  caption      String?
-  status       String         @default("scheduled")
-  scheduledAt  DateTime?
-  publishedAt  DateTime?
-  postChannels PostChannel[]
+  id            Int            @id @default(autoincrement())
+  clubId        Int
+  content       String?
+  title         String?
+  caption       String?
+  status        String         @default("scheduled")
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  createdBy     Int
+  is_active     Boolean        @default(true)
+  ideas         Idea[]
+  club          Club           @relation(fields: [clubId], references: [id])
+  User          User           @relation(fields: [createdBy], references: [id])
   postApprovers PostApprover[]
-  ideas        Idea[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  is_active      Boolean      @default(true) 
+  postChannels  PostChannel[]
 }
-
 
 model PostChannel {
-  id         Int                @id @default(autoincrement())
-  post       Post               @relation(fields: [postId], references: [id])
+  id         Int            @id @default(autoincrement())
   postId     Int
-  channel    Channel            @relation(fields: [channelId], references: [id])
-  is_active  Boolean        @default(true) 
   channelId  Int
-  platformId Int  // Remove 
-  platform   Platform        @relation(fields: [platformId], references: [id])
+  is_active  Boolean        @default(true)
+  platformId Int
   instagram  InstagramPost?
-  youtube    YouTubePost?
   linkedin   LinkedInPost?
+  channel    Channel        @relation(fields: [channelId], references: [id])
+  platform   Platform       @relation(fields: [platformId], references: [id])
+  post       Post           @relation(fields: [postId], references: [id])
+  youtube    YouTubePost?
 }
 
-// ------------------------------
-// Master  
-// ------------------------------
 model Platform {
-  id           Int           @id @default(autoincrement())
-  name         String        @unique
-  logoUrl      String?                         
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  is_active      Boolean          @default(true) 
-  postChannels          PostChannel[] 
-  channels              Channel[]
-  integrationSettings   IntegrationSettings[]
+  id                  Int                   @id @default(autoincrement())
+  name                String                @unique
+  logoUrl             String?
+  createdAt           DateTime              @default(now())
+  is_active           Boolean               @default(true)
+  updatedAt           DateTime              @updatedAt
+  channels            Channel[]
+  integrationSettings IntegrationSettings[]
+  postChannels        PostChannel[]
 }
-
 
 model InstagramPost {
-  id             Int          @id @default(autoincrement())
-  postChannel    PostChannel @relation(fields: [postChannelId], references: [id])
-  postChannelId  Int @unique
-  is_active      Boolean          @default(true) 
-  caption        String?
-  mediaUrl       String?
-  hashtags       String[]
+  id            Int         @id @default(autoincrement())
+  postChannelId Int         @unique
+  caption       String?
+  mediaUrl      String?
+  hashtags      String[]
+  is_active     Boolean     @default(true)
+  postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
 }
 
 model YouTubePost {
-  id             Int          @id @default(autoincrement())
-  postChannel    PostChannel @relation(fields: [postChannelId], references: [id])
-  postChannelId  Int @unique
-  is_active      Boolean          @default(true) 
-  title          String?
-  description    String?
-  videoUrl       String?
-  tags           String[]
+  id            Int         @id @default(autoincrement())
+  postChannelId Int         @unique
+  title         String?
+  description   String?
+  videoUrl      String?
+  tags          String[]
+  is_active     Boolean     @default(true)
+  postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
 }
 
 model LinkedInPost {
-  id             Int          @id @default(autoincrement())
-  postChannel    PostChannel @relation(fields: [postChannelId], references: [id])
-  postChannelId  Int @unique
-  is_active      Boolean          @default(true) 
-  title          String?
-  content        String?
-  mediaUrl       String?
+  id            Int         @id @default(autoincrement())
+  postChannelId Int         @unique
+  title         String?
+  content       String?
+  mediaUrl      String?
+  is_active     Boolean     @default(true)
+  postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
 }
 
-// ------------------------------
-// Channels & Integrations
-// ------------------------------
 model Channel {
-  id           Int       @id @default(autoincrement())
-  club         Club      @relation(fields: [clubId], references: [id])
+  id           Int           @id @default(autoincrement())
   clubId       Int
-  platformId     Int
-  platform   Platform        @relation(fields: [platformId], references: [id])
   pageId       String
   pageName     String
   accessToken  String
-  is_active    Boolean          @default(true) 
+  is_active    Boolean       @default(true)
+  platformId   Int
+  refreshToken String
+  expiryDate   DateTime?
+  club         Club          @relation(fields: [clubId], references: [id])
+  platform     Platform      @relation(fields: [platformId], references: [id])
   postChannels PostChannel[]
 }
 
 model IntegrationSettings {
   id          Int      @id @default(autoincrement())
-  club        Club     @relation(fields: [clubId], references: [id])
   clubId      Int
-  platformId    Int  
-  platform   Platform        @relation(fields: [platformId], references: [id])
   accessToken String
   settings    Json?
-  is_active      Boolean          @default(true) 
+  is_active   Boolean  @default(true)
+  platformId  Int
+  club        Club     @relation(fields: [clubId], references: [id])
+  platform    Platform @relation(fields: [platformId], references: [id])
 }
 
-// ------------------------------
-// Preferences & Settings
-// ------------------------------
 model ProfileSettings {
-  id                     Int      @id @default(autoincrement())
-  user                   User     @relation(fields: [userId], references: [id])
-  userId                 Int @unique
+  id                      Int      @id @default(autoincrement())
+  userId                  Int      @unique
   notificationPreferences Json?
-  defaultClubId            Int?
-  club              Club?    @relation(fields: [defaultClubId], references: [id])  // FIXED HERE
-  theme                  String? @default("light")
-  is_active      Boolean          @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
- 
+  theme                   String?  @default("light")
+  is_active               Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  defaultClubId           Int?
+  club                    Club?    @relation(fields: [defaultClubId], references: [id])
+  user                    User     @relation(fields: [userId], references: [id])
 }
 
 model ClubSettings {
-  id              Int     @id @default(autoincrement())
-  club            Club    @relation(fields: [clubId], references: [id])
-  clubId          Int     @unique
-  timezoneId      Int?
-  defaultUserRole            Int?
-  timeFormat      TimeFormat    @default(h12)
-  dateFormat      DateFormat    @default(DD_MM_YYYY)
-  startOfWeek     StartOfWeek   @default(Sunday)
+  id              Int         @id @default(autoincrement())
+  clubId          Int         @unique
   locale          String?
   branding        Json?
-  is_active       Boolean    @default(true) 
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  role              Role?    @relation(fields: [defaultUserRole], references: [id])  // FIXED HERE  
-  timeZone        TimeZone? @relation(fields: [timezoneId], references: [id])
+  is_active       Boolean     @default(true)
+  timezoneId      Int?
+  createdAt       DateTime    @default(now())
+  dateFormat      DateFormat  @default(DD_MM_YYYY)
+  startOfWeek     StartOfWeek @default(Sunday)
+  timeFormat      TimeFormat  @default(h12)
+  updatedAt       DateTime    @updatedAt
+  defaultUserRole Int?
+  club            Club        @relation(fields: [clubId], references: [id])
+  role            Role?       @relation(fields: [defaultUserRole], references: [id])
+  timeZone        TimeZone?   @relation(fields: [timezoneId], references: [id])
 }
-
 
 model TimeZone {
-  id       Int           @id @default(autoincrement())
-  name     String        @unique      // e.g., 'Asia/Kolkata'
-  offset   String?                     // e.g., '+05:30'
-  clubs    ClubSettings[]             // One-to-many relation
+  id     Int            @id @default(autoincrement())
+  name   String         @unique
+  offset String?
+  clubs  ClubSettings[]
 }
 
-// ------------------------------
-// Other Functional Tables
-// ------------------------------
 model PostApprover {
-  id       Int     @id @default(autoincrement())
-  post     Post    @relation(fields: [postId], references: [id])
-  postId   Int
+  id            Int     @id @default(autoincrement())
+  postId        Int
   approverEmail String
-  approved   Boolean  @default(false)
-  is_active      Boolean          @default(true) 
+  approved      Boolean @default(false)
+  is_active     Boolean @default(true)
+  post          Post    @relation(fields: [postId], references: [id])
 }
 
 model AuditLog {
   id          Int      @id @default(autoincrement())
   action      String
-  user        User?    @relation(fields: [userId], references: [id])
   userId      Int?
   targetTable String?
   targetId    Int?
   message     String?
   createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id])
 }
 
 model EmailAccount {
-  id           Int     @id @default(autoincrement())
-  email        String
-  appPassword  String
+  id            Int           @id @default(autoincrement())
+  email         String
+  appPassword   String
+  clubId        Int
+  createdAt     DateTime      @default(now())
+  is_active     Boolean       @default(true)
   mail_provider MailProvider?
-  clubId       Int
-  is_active    Boolean          @default(true) 
-  club         Club    @relation(fields: [clubId], references: [id])
-  createdAt    DateTime @default(now())
-} 
+  club          Club          @relation(fields: [clubId], references: [id])
+}
 
 model Idea {
-  id          Int         @id @default(autoincrement())
+  id          Int        @id @default(autoincrement())
   title       String
   description String?
-  status      IdeaStatus  @default(draft)
-  User        User        @relation(fields: [createdBy], references: [id])
-  createdBy   Int
-  club        Club        @relation(fields: [clubId], references: [id])
   clubId      Int
-  postId      Int?        // Optional post ID if the idea is converted to a post
-  post        Post?       @relation(fields: [postId], references: [id])
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  is_active      Boolean          @default(true) 
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  createdBy   Int
+  status      IdeaStatus @default(draft)
+  is_active   Boolean    @default(true)
+  postId      Int?
+  club        Club       @relation(fields: [clubId], references: [id])
+  User        User       @relation(fields: [createdBy], references: [id])
+  post        Post?      @relation(fields: [postId], references: [id])
   media       Media[]
 }
 
-
 model Media {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   url       String
   type      MediaType
-  idea      Idea     @relation(fields: [ideaId], references: [id])
   ideaId    Int
   caption   String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  idea      Idea      @relation(fields: [ideaId], references: [id])
 }
 
-
-
 model Feedback {
-  id        Int      @id @default(autoincrement())
-  user      User?    @relation(fields: [userId], references: [id])
+  id        Int          @id @default(autoincrement())
   userId    Int?
-  club      Club?    @relation(fields: [clubId], references: [id])
   clubId    Int?
   message   String
-  is_active Boolean   @default(true)
-  type      FeedbackType   // e.g. bug, suggestion, question
-  resolved  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  resolved  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  type      FeedbackType
+  is_active Boolean      @default(true)
+  club      Club?        @relation(fields: [clubId], references: [id])
+  user      User?        @relation(fields: [userId], references: [id])
 }
 
 model Notification {
-  id        Int      @id @default(autoincrement())
-  user      User     @relation(fields: [userId], references: [id])
+  id        Int              @id @default(autoincrement())
   userId    Int
   title     String
   message   String
-  read      Boolean  @default(false)
-  type      NotificationType   
+  read      Boolean          @default(false)
   data      Json?
-  createdAt DateTime @default(now())
+  createdAt DateTime         @default(now())
+  type      NotificationType
+  user      User             @relation(fields: [userId], references: [id])
 }
-
-// ------------------
-// Enum part here 
-// ------------------
 
 enum IdeaStatus {
   draft
@@ -347,7 +316,6 @@ enum IdeaStatus {
   completed
 }
 
-
 enum AuthProvider {
   Local
   Google
@@ -355,29 +323,27 @@ enum AuthProvider {
   Github
 }
 
-
 enum MailProvider {
-  Gmail 
-  Outlook 
+  Gmail
+  Outlook
   Zohomail
 }
 
 enum TimeFormat {
-  h12  // represents "12h"
-  h24  // represents "24h"
+  h12
+  h24
 }
 
 enum DateFormat {
-  DD_MM_YYYY   // represents "DD/MM/YYYY"
-  MM_DD_YYYY   // represents "MM/DD/YYYY"
-  YYYY_MM_DD   // optional: "YYYY/MM/DD"
+  DD_MM_YYYY
+  MM_DD_YYYY
+  YYYY_MM_DD
 }
 
 enum StartOfWeek {
   Sunday
   Monday
 }
-
 
 enum MediaType {
   IMAGE
@@ -394,7 +360,6 @@ enum FeedbackType {
   OTHERS
 }
 
-
 enum NotificationType {
   POST_APPROVED
   POST_REJECTED
@@ -409,5 +374,3 @@ enum NotificationType {
   SYSTEM_ALERT
   OTHERS
 }
-
-
