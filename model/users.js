@@ -82,8 +82,32 @@ const findById = async (id) => {
     where: {
       id: parseInt(id),
     },
+     select: {
+    id: true,
+    name: true,
+    email: true,
+    is_active: true,
+    provider: true,
+    createdAt: true,
+    updatedAt: true,
+  }
   });
-  return user;
+
+  const userSettings = await prisma.profileSettings.findUnique({
+    where: { userId: parseInt(id) },
+    select : {
+      theme : true,
+      club : {
+        select : {
+          name: true,
+          id : true,
+        }
+      }
+    }
+  });
+
+  console.log("The user settings are:", userSettings);
+  return {user, userSettings};
 };
 
 const findByClub = async (club_id) => {

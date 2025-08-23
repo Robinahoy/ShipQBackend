@@ -12,7 +12,18 @@ const getUserById = async (req, res) => {
     if (!user) {
       return res.status(404).json({ error: "User not found!" });
     }
-    return res.status(200).json({ message: "User fetched successfully", user });
+    return res.status(200).json({ message: "User fetched successfully", user :{
+      id : user.user.id,
+      name :user.user.name,
+      email:user.user.email,
+      is_active : user.user.is_active,
+      provider:user.user.provider,
+      createdAt:user.user.createdAt,
+      updatedAt:user.user.updatedAt,
+      user_theme: user.userSettings.theme,
+      defaultClubName :user.userSettings.club.name,
+      defaultClubId:user.userSettings.club.id
+    } });
   } catch (error) {
     console.error("Error fetching user by ID:", error);
     return res.status(500).json({ error: "Internal server error" });

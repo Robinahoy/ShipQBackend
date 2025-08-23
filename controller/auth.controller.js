@@ -49,6 +49,8 @@ const loginUser = async (req, res) => {
         id: user.id,
         email: user.email,
         name: user.name,
+        clubId : userDefaults.clubId,
+        roleId : userDefaults.role.id,
       },
       token: token,
     });
@@ -64,7 +66,7 @@ const signupUser = async (req, res) => {
 
   try {
     // Validate required fields
-    if (!email || !password || !name || !provider || !clubId) {
+    if (!email || !password || !name || !clubId) {
       return res.status(400).json({ error: "Required fields are missing!" });
     }
 
@@ -83,7 +85,7 @@ const signupUser = async (req, res) => {
       password: hashedPassword,
       name,
       clubId,
-      provider,
+      provider : "Local",
     });
     
     // create settings

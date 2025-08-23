@@ -6,6 +6,13 @@ const findByUserId = async (createdBy) => {
     where: {
       createdBy: parseInt(createdBy),
     },
+    include : {
+      User : {
+        select : {
+          name: true
+        }
+      }
+    }
   });
   return ideas;
 };
@@ -15,6 +22,13 @@ const findByClubId = async (clubId) => {
     where: {
       clubId: parseInt(clubId),
     },
+     include : {
+      User : {
+        select : {
+          name: true
+        }
+      }
+    }
   });
   return ideas;
 };
@@ -24,6 +38,13 @@ const findById = async (id) => {
     where: {
       id: parseInt(id),
     },
+    include : {
+      User : {
+        select : {
+          name: true
+        }
+      }
+    }
   });
   return idea;
 };
@@ -32,13 +53,15 @@ const create = async (
   title,
   description,
   createdBy,
-  clubId
+  clubId,
+  status
 ) => {
   const idea = await prisma.idea.create({
     data: {
       title,
       description: description || "",
       createdBy,
+      status,
       clubId: parseInt(clubId),
       createdAt: now,
       updatedAt: now,

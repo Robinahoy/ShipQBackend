@@ -9,6 +9,7 @@ const getIdeasByClub = async (req, res) => {
       return res.status(400).json({ error: "Club ID is required" });
     }
     const idea = await ideaModel.findByClubId(clubId);
+    console.log("The ideas based on the club id are:", idea);
 
     if (!idea || idea.length === 0) {
       return res.status(200).json({ message: "No ideas found for this club" });
@@ -20,7 +21,8 @@ const getIdeasByClub = async (req, res) => {
         title: idea.title,
         description: idea.description,
         status: idea.status,
-        createdBy: idea.createdBy,
+        createdById: idea.createdBy,
+        createdByName: idea.User.name,
         clubId: idea.clubId,
         postId: idea.postId,
         createdAt: idea.createdAt,
@@ -50,7 +52,8 @@ const getIdeasById = async (req, res) => {
       title: idea.title,
       description: idea.description,
       status: idea.status,
-      createdBy: idea.createdBy,
+      createdById: idea.createdBy,
+      ideaOwner: idea.User.name,      
       clubId: idea.clubId,
       postId: idea.postId,
       createdAt: idea.createdAt,
@@ -68,6 +71,7 @@ const getIdeasByUserId = async (req, res) => {
     const decodedToken = await jwt.verifyToken(req);
     const createdBy = decodedToken.userId;
     const ideas = await ideaModel.findByUserId(createdBy);
+    console.log("The user related ideas are:", ideas);
     return res
       .status(200)
       .json({ message: "Ideas fetched successfully", 
@@ -76,7 +80,8 @@ const getIdeasByUserId = async (req, res) => {
           title: idea.title,
           description: idea.description,
           status: idea.status,
-          createdBy: idea.createdBy,
+          createdById: idea.createdBy,
+          ideaOwner: idea.User.name,
           clubId: idea.clubId,
           postId: idea.postId,
           createdAt: idea.createdAt,
@@ -93,7 +98,7 @@ const getIdeasByUserId = async (req, res) => {
 const createIdea = async (req, res) => {
   try {
     const decodedToken = await jwt.verifyToken(req);
-    const { title, description, clubId } = req.body;
+    const { title, description, clubId, status } = req.body;
     const createdBy = decodedToken.userId;
 
     console.log("Creating idea for user:", createdBy);
@@ -102,7 +107,7 @@ const createIdea = async (req, res) => {
       return res.status(400).json({ error: "Title and Club ID are required" });
     }
 
-    const idea = await ideaModel.create(title, description, createdBy, clubId);
+    const idea = await ideaModel.create(title, description, createdBy, clubId, status);
     return res.status(201).json({ message: "Idea created successfully", idea : {
       id: idea.id,
       title: idea.title,
