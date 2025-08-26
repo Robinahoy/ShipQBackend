@@ -1,5 +1,6 @@
 const jwt = require("../utils/jwt");
 const clubModel = require("../model/clubs");
+const { id } = require("zod/locales");
 
 //Function to get all clubs
 const getAllClubs = async (req, res) => {
@@ -109,10 +110,26 @@ const getClubSettings = async (req, res) => {
         .status(200)
         .json({ message: "No settings found for this club !" });
     }
+    console.log("The club settings data are:", settings)
 
     return res
       .status(200)
-      .json({ message: "Club settings fetched successfully", settings });
+      .json({ message: "Club settings fetched successfully", settings : {
+        id: settings.id,
+        clubId : settings.clubId,
+        timezoneId :settings.timeZone?.id || null,
+        timeZoneName : settings.timeZone?.name || null,
+        defaultUserRoleId : settings.role.id,
+        defaultUserRoleName : settings.role.name,
+        timeFormat : settings.timeFormat,
+        dateFormat : settings.dateFormat,
+        startOfWeek : settings.startOfWeek,
+        locale : settings.locale,
+        branding: settings.branding,
+        is_active : settings.is_active,
+        createdAt : settings.createdAt,
+        updatedAt : settings.updatedAt, 
+      } });
   } catch (error) {
     console.error("Error fetching club settings:", error);
     return res.status(500).json({ error: "Internal server error" });

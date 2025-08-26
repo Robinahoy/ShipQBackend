@@ -110,11 +110,9 @@ model PostChannel {
   postId     Int
   channelId  Int
   is_active  Boolean        @default(true)
-  platformId Int
   instagram  InstagramPost?
   linkedin   LinkedInPost?
   channel    Channel        @relation(fields: [channelId], references: [id])
-  platform   Platform       @relation(fields: [platformId], references: [id])
   post       Post           @relation(fields: [postId], references: [id])
   youtube    YouTubePost?
 }
@@ -128,14 +126,15 @@ model Platform {
   updatedAt           DateTime              @updatedAt
   channels            Channel[]
   integrationSettings IntegrationSettings[]
-  postChannels        PostChannel[]
+  formTemplate        FormTemplate?   // one-to-one relation
+
 }
 
 model InstagramPost {
   id            Int         @id @default(autoincrement())
   postChannelId Int         @unique
   caption       String?
-  mediaUrl      String?
+  mediaUrl      String? 
   hashtags      String[]
   is_active     Boolean     @default(true)
   postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
@@ -170,7 +169,7 @@ model Channel {
   accessToken  String
   is_active    Boolean       @default(true)
   platformId   Int
-  refreshToken String
+  refreshToken String?
   expiryDate   DateTime?
   club         Club          @relation(fields: [clubId], references: [id])
   platform     Platform      @relation(fields: [platformId], references: [id])
@@ -187,6 +186,32 @@ model IntegrationSettings {
   club        Club     @relation(fields: [clubId], references: [id])
   platform    Platform @relation(fields: [platformId], references: [id])
 }
+
+model FormTemplate {
+  id          Int         @id @default(autoincrement())
+  name        String      // template name, e.g., "Channel Form"
+  description String?
+  platformId  Int      @unique   // ensures 1:1 mapping  
+  fields      FormField[] // relation to fields
+  platform   Platform @relation(fields: [platformId], references: [id])  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model FormField {
+  id               Int              @id @default(autoincrement())
+  template         FormTemplate     @relation(fields: [templateId], references: [id])
+  templateId       Int
+  name             String           // e.g., "channelId"
+  label            String           // e.g., "Channel ID"
+  type             FieldType        // text, number, select, checkbox, etc.
+  options          Json?            // for select fields, e.g., ["Free","Pro","Enterprise"]
+  isRequired       Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+
 
 model ProfileSettings {
   id                      Int      @id @default(autoincrement())
@@ -374,3 +399,15 @@ enum NotificationType {
   SYSTEM_ALERT
   OTHERS
 }
+
+enum FieldType {
+  text
+  number
+  email
+  select
+  checkbox
+  time
+  date
+  textarea
+}
+

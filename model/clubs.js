@@ -87,7 +87,19 @@ const findClubSettingsById = async (clubId) => {
       clubId: parseInt(clubId)
      },
     include: {
-      timeZone: true, // Include the related TimeZone data
+      timeZone: {
+        select: {
+          id : true,
+          name : true
+        }
+      }, // Include the related TimeZone data
+      role :{
+        select : {
+          name : true,
+          id : true,
+
+        }
+      }
     }
   });
   return clubSettings;

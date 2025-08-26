@@ -44,7 +44,7 @@ const createTimezone = async (req, res) => {
   try {
     await jwt.verifyToken(req);
     const { name, offset } = req.body;
-    if (!name || !offset) {
+    if (!name) {
       return res.status(400).json({ error: "Timezone name and offset are required!" });
     }
     const newTimezone = await timezoneModel.create(name, offset);

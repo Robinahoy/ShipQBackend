@@ -19,10 +19,8 @@ const create = async (name, offset) => {
     const timezone = await prisma.timeZone.create({
         data: {
         name,
-        offset,
-        createdAt: now,
-        updatedAt: now,
-        },
+        offset
+      },
     });
     return timezone;
     }
