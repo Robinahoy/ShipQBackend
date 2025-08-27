@@ -145,8 +145,11 @@ model YouTubePost {
   postChannelId Int         @unique
   title         String?
   description   String?
-  videoUrl      String?
+  videoUrl      String?  // the media files are stored in local disk - temporarily
   tags          String[]
+  categoryId    Int
+  privacyStatus String  // Needed to be sent from client side and the options are : "public", "unlisted", private
+  selfDeclaredMadeForKids   Boolean  
   is_active     Boolean     @default(true)
   postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
 }
@@ -205,10 +208,14 @@ model FormField {
   name             String           // e.g., "channelId"
   label            String           // e.g., "Channel ID"
   type             FieldType        // text, number, select, checkbox, etc.
+  order            Int              @default(1)
   options          Json?            // for select fields, e.g., ["Free","Pro","Enterprise"]
   isRequired       Boolean          @default(false)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
+
+  @@unique([templateId, order]) // 👈 ensures order is unique within a template
+
 }
 
 
@@ -409,5 +416,6 @@ enum FieldType {
   time
   date
   textarea
+  radio
 }
 

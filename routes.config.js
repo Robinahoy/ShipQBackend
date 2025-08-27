@@ -26,6 +26,9 @@ router.use('/feedback', require('./routes/feedback.routes'))
 
 router.use('/channels', require('./routes/channel.routes'))
 
+router.use('/template', require('./routes/formTemplate.routes'))
+
+
 
 //router for youtube 
 router.use('/youtube',require('./routes/youtube_integration.routes'))

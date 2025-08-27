@@ -16,6 +16,33 @@ const findByTemplateId = async (id) => {
   return template;
 }   
 
+const findTemplateByPlatformId = async (id) => {
+  const template = await prisma.formTemplate.findUnique({
+    where: {
+      platformId: parseInt(id),
+    },
+    select: {
+      id : true,
+      name : true,
+      description : true,
+      platformId : true,
+      fields: {
+        select: {
+          id : true,
+        name: true,
+        label : true,
+        type : true,
+        order : true,
+        options : true,
+        isRequired : true 
+        }
+      }
+    }
+  });
+
+  return template;
+}  
+
 const createTemplate = async (name, description, platformId) => {
   const template = await prisma.formTemplate.create({
     data: {
@@ -24,6 +51,7 @@ const createTemplate = async (name, description, platformId) => {
       platformId : parseInt(platformId)
     },
   });
+  console.log("The template details are:", template)
   return template;
 }
 
@@ -37,13 +65,23 @@ const updateTemplate = async (data, id) => {
 }   
 
 
+const deleteTemplate = async(id) => {
+  const template = await prisma.formTemplate.delete({
+    where : {
+      id : parseInt(id)
+    },
+  })
+}
+
 // Form fields model
 
 const findFieldByTemplateId= async (templateId) => {
   const formFields = await prisma.formField.findMany({
     where : {
         templateId : parseInt(templateId)
-    }
+    },
+      orderBy: { order: 'asc' },
+
   });
   return formFields;
 }
@@ -72,7 +110,7 @@ const createFormField = async (name, templateId, label, type, isRequired) => {
 }
 
 
-const updateFormField = async (data, id) => {
+const updateFormField = async (id,data) => {
   const platform = await prisma.formField.update({
     where: { id: parseInt(id) },
     data
@@ -83,8 +121,10 @@ const updateFormField = async (data, id) => {
 module.exports = {
   findAllTemplate,
   findByTemplateId,
+  findTemplateByPlatformId,
   createTemplate, 
   updateTemplate,
+  deleteTemplate,
   findFieldByTemplateId,
   findByFieldId,
   createFormField,
