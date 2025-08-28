@@ -214,7 +214,6 @@ model FormField {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  @@unique([templateId, order]) // 👈 ensures order is unique within a template
 
 }
 
@@ -411,11 +410,13 @@ enum FieldType {
   text
   number
   email
+  file
   select
   checkbox
   time
   date
   textarea
   radio
+   
 }
 

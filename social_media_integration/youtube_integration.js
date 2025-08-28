@@ -1,9 +1,11 @@
 // google apis 
 const { google } = require("googleapis");
 const fs = require("fs");
+const path = require("path")
 
 // youtubeIntegration.js
 class youtubeIntegration {
+  
   async uploadVideoToYouTube({
     clientId,
     clientSecret,
@@ -21,31 +23,43 @@ class youtubeIntegration {
     if (!filePathOrStream) throw new Error("Missing filePathOrStream");
     if (!title) throw new Error("Missing title");
 
+    // create an instance of oAuth on behalf of application
     const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+    
+    // connect the oAuth instance to user's token 
     oauth2Client.setCredentials(tokens);
 
     let mediaBody;
 
     // 1️⃣ Multer buffer upload
-    if (filePathOrStream.buffer && Buffer.isBuffer(filePathOrStream.buffer)) {
-      const tempPath = `/tmp/${Date.now()}-${filePathOrStream.originalname}`;
-      fs.writeFileSync(tempPath, filePathOrStream.buffer);
+      if (filePathOrStream.buffer && Buffer.isBuffer(filePathOrStream.buffer)) {
+        const tempDir = path.join(__dirname, "temp"); // e.g., projectFolder\temp
+        if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+
+        const tempPath = path.join(
+          tempDir,
+          `${Date.now()}-${filePathOrStream.originalname}`
+        );
+        fs.writeFileSync(tempPath, filePathOrStream.buffer);
+
       mediaBody = fs.createReadStream(tempPath);
 
-    // 2️⃣ File path string
+      // 2️⃣ File path string
     } else if (typeof filePathOrStream === "string") {
-      if (!fs.existsSync(filePathOrStream)) throw new Error("Video file does not exist");
+      if (!fs.existsSync(filePathOrStream))
+        throw new Error("Video file does not exist");
       mediaBody = fs.createReadStream(filePathOrStream);
 
-    // 3️⃣ Readable stream
+      // 3️⃣ Readable stream
     } else if (typeof filePathOrStream.pipe === "function") {
       mediaBody = filePathOrStream;
-
     } else {
       throw new Error("Invalid video input");
     }
 
     try {
+            console.log("Upload function!!!!");
+
       const youtube = google.youtube({ version: "v3", auth: oauth2Client });
       const res = await youtube.videos.insert({
         part: "snippet,status",

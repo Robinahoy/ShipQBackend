@@ -12,7 +12,7 @@ class youtubeIntegrationController{
         const result= await youtubeIntegrationService.uploadVideo(requestData);
             res.status(result.status).json({message:result.message})
         } catch (e) {
-            res.status(500).json({message:`Error in uploading video to youtube ${e.message}`})
+            res.status(500).json({error:`Error in uploading video to youtube ${e.message}`})
         }
     }
 }

@@ -16,6 +16,7 @@ async function exchangeCodeForTokens(authCode) {
     });
 
     console.log("✅ Token exchange successful!");
+    console.log("The Response from the google authentication server is:", response.data);
     console.log("Access Token:", response.data.access_token);
     console.log("Refresh Token:", response.data.refresh_token);
     console.log("Expires In:", response.data.expires_in, "seconds");
@@ -29,6 +30,6 @@ async function exchangeCodeForTokens(authCode) {
 }
 
 // Replace this with your actual "4/OA..." code from Google redirect
-const AUTH_CODE = "4/0AVMBsJivRnGnCDYTAvNPkub19NbTtDwGwa1dN-B-I_7EO44W-5pJ8CuZIvrKRL8gS82K_g";
+const AUTH_CODE = "4/0AVMBsJjmZLLPtq9G5pL5tr8q2eLpuFL5myLeTqKWLqEiBVQV4zMDwDqMJoY9tE7aFii1sA";
 
 exchangeCodeForTokens(AUTH_CODE);

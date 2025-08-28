@@ -9,3 +9,4 @@ const { authMiddleware } = require('../middleware/authMiddleware');
 router.post("/uploadVideoInYoutube",authMiddleware,uploadVideo.single('video'),(req,res)=>youtubeIntegrationController.uploadVideo(req,res))
 
 module.exports=router;
+

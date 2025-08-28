@@ -79,11 +79,11 @@ const getPostsByUser = async (req, res) => {
 const createPost = async (req, res) => {    
     try {
         await jwt.verifyToken(req);
-        const { clubId, content, title, caption, status, scheduledAt, createdBy, platformId, channelId, platformSpecificData} = req.body;
-        if (!clubId || !content || !title || !caption ||!status || !scheduledAt || !createdBy || !platformId || !channelId || !platformSpecificData) {
+        const { clubId, channelId, scheduledAt, createdBy, platformSpecificData} = req.body;
+        if (!clubId || !scheduledAt || !createdBy || !channelId || !platformSpecificData) {
             return res.status(400).json({ error: `Required fields are required!` });
         }
-        const post = postService.createGenericPost (clubId, clubId, content, title, caption, status, scheduledAt, createdBy, platformId, channelId, platformSpecificData );
+        const post = postService.createGenericPost (clubId, scheduledAt,  createdBy, channelId, platformSpecificData );
         return res.status(201).json({ message: "Post created successfully", post });
     } catch (error) {
         console.error("Error creating role:", error);
