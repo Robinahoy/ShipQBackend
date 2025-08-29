@@ -94,10 +94,11 @@ const customValidationForFields = (
 };
 
 class youtubeIntegrationService {
-  response(status, message) {
+  response(status, message,data = {}) {
     return {
       status,
       message,
+      data
     };
   }
 
@@ -172,7 +173,8 @@ class youtubeIntegrationService {
         youtubeIntegrationRes.data ? 200 : 400,
         youtubeIntegrationRes.data
           ? "Video uploaded to your youtube channel"
-          : "Couldn't upload video in youtube "
+          : "Couldn't upload video in youtube ",
+          youtubeIntegrationRes.data
       );
     }
   }

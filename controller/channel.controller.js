@@ -1,9 +1,10 @@
 const jwt = require("../utils/jwt");
 const channelModel = require("../model/channels");
+const youtubeService = require("../service/youtubeService");
 
 const getAllChannel = async (req, res) => {
   try {
-        await jwt.verifyToken(req);
+    await jwt.verifyToken(req);
     const channel = await channelModel.findAll();
     if (!channel && channel.length == 0) {
       return res.status(200).json({ message: "No channel found !" });
@@ -35,7 +36,6 @@ const getChannelById = async (req, res) => {
     return res.status(500).json({ error: "Something went wrong !" });
   }
 };
-
 
 const getChannelByClub = async (req, res) => {
   try {
@@ -73,26 +73,70 @@ const getChannelByClub = async (req, res) => {
   }
 };
 
-
-
 const createChannel = async (req, res) => {
   try {
-    const decodedToken = await jwt.verifyToken(req);
-    const userId = decodedToken.userId;
-    const { pageId, pageName, accessToken, clubId, platformId, expiryDate, refreshToken  } = req.body;
-    if (!clubId || !message || !type) {
-      return res
-        .status(400)
-        .json({
-          error: "Missing required fields like pageId, pageName, accessToken, clubId, platformId, expiryDate, refreshToken !",
-        });
+    // 🔹 Step 1: Verify auth
+    await jwt.verifyToken(req);
+
+    // 🔹 Step 2: Extract body fields
+    const { authCode, platform, clubId, platformId } = req.body;
+
+    // 🔹 Step 3: Input validation
+    if (!authCode || !platform || !clubId || !platformId) {
+      return res.status(400).json({
+        error: "Missing required fields: authCode, platform, clubId, platformId",
+      });
     }
-    const channel = await channelModel.create(pageId, pageName, accessToken, clubId, platformId, expiryDate, refreshToken);
-    return res
-      .status(201)
-      .json({ message: "Channel created successfully !", channel });
-  } catch (e) {
-    return res.status(500).json({ error: "Something went wrong !" });
+
+    let tokenResponse, channelDetails;
+
+    // 🔹 Step 4: Handle platform logic
+    switch (platform.toLowerCase()) {
+      case "youtube":
+        try {
+          tokenResponse = await youtubeService.exchangeCodeForTokens(authCode);
+
+          if (!tokenResponse?.accessToken) {
+            return res.status(400).json({ error: "Failed to exchange auth code for tokens" });
+          }
+
+          channelDetails = await youtubeService.getChannelDetails(tokenResponse);
+
+          if (!channelDetails) {
+            return res.status(400).json({ error: "Failed to fetch channel details" });
+          }
+        } catch (err) {
+          console.error("YouTube API error:", err.message || err);
+          return res.status(502).json({ error: "YouTube API request failed" });
+        }
+        break;
+
+      case "instagram":
+        // TODO: Implement Instagram logic later
+        return res.status(501).json({ error: "Instagram integration not implemented yet" });
+
+      default:
+        return res.status(400).json({ error: `Unsupported platform: ${platform}` });
+    }
+
+    // 🔹 Step 5: Save to DB
+    let channel;
+    try {
+      channel = await channelModel.create(tokenResponse, channelDetails, clubId, platformId);
+    } catch (dbErr) {
+      console.error("DB Error while creating channel:", dbErr.message || dbErr);
+      return res.status(500).json({ error: "Database error while creating channel" });
+    }
+
+    // 🔹 Step 6: Success
+    return res.status(201).json({
+      message: "Channel created successfully!",
+      channel,
+    });
+
+  } catch (err) {
+    console.error("Server error:", err.message || err);
+    return res.status(500).json({ error: "Unexpected server error" });
   }
 };
 
@@ -110,11 +154,10 @@ const disableChannel = async (req, res) => {
   }
 };
 
-
 module.exports = {
-    getAllChannel, 
-    getChannelById,
-    getChannelByClub,
-    createChannel,
-    disableChannel
-}
+  getAllChannel,
+  getChannelById,
+  getChannelByClub,
+  createChannel,
+  disableChannel,
+};

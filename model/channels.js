@@ -15,39 +15,42 @@ const findById = async (id) => {
   return channel;
 };
 
-const findByClubId = async (clubId) => {  
+const findByClubId = async (clubId) => {
   const channel = await prisma.channel.findMany({
     where: {
-      clubId : parseInt(clubId)
-    },
-    include : {
-      platform :{
-        select: {
-          name : true,
-          }
-      },
-      club : {
-        select : {
-          name : true
-        }
-      }
-    }
-  })
-  return channel;
-}
-
-const create = async (userId, clubId, message, type) => {
-  const channel = await prisma.channel.create({
-    data: {
-      userId: parseInt(userId),
       clubId: parseInt(clubId),
-      message,
-      type,
-      createdAt: now,
+    },
+    include: {
+      platform: {
+        select: {
+          name: true,
+        },
+      },
+      club: {
+        select: {
+          name: true,
+        },
+      },
     },
   });
   return channel;
 };
+
+const create = async (tokenResponse, channelDetails, clubId, platformId) => {
+  const channel = await prisma.channel.create({
+    data: {
+      pageId: channelDetails.id,          // string
+      pageName: channelDetails.snippet.title,
+      accessToken: tokenResponse.accessToken,
+      refreshToken: tokenResponse.refreshToken,
+      expiryDate: tokenResponse.expiryDate,
+      club: { connect: { id: parseInt(clubId) } },       // required relation
+      platform: { connect: { id: parseInt(platformId) } }, // required relation
+    },
+  });
+  return channel;
+};
+
 
 const softDelete = async (id) => {
   const channel = await prisma.channel.update({

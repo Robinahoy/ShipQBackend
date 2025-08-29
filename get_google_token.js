@@ -11,7 +11,7 @@ async function exchangeCodeForTokens(authCode) {
       code: authCode,
       client_id: process.env.CLIENT_ID,       // from Google Cloud Console
       client_secret: process.env.CLIENT_SECRET, // from Google Cloud Console
-      redirect_uri: "http://localhost:5000/api/youtube/uploadVideoInYoutube", // must match your OAuth setup
+      redirect_uri: "http://localhost:5173/api/youtube/uploadVideoInYoutube", // must match your OAuth setup
       grant_type: "authorization_code"
     });
 
@@ -30,6 +30,6 @@ async function exchangeCodeForTokens(authCode) {
 }
 
 // Replace this with your actual "4/OA..." code from Google redirect
-const AUTH_CODE = "4/0AVMBsJjmZLLPtq9G5pL5tr8q2eLpuFL5myLeTqKWLqEiBVQV4zMDwDqMJoY9tE7aFii1sA";
+const AUTH_CODE = "4/0AVMBsJhG5y7Mp-H8jfU-v4uCYK7Gy2qqmCbYsaQkwYzyHNoVhIn_pYPrfpP5U2m5eZHAfA";
 
 exchangeCodeForTokens(AUTH_CODE);

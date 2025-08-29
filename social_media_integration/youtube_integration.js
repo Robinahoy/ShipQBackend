@@ -85,6 +85,8 @@ class youtubeIntegration {
       throw new Error(`YouTube upload failed: ${err.message}`);
     }
   }
+
+  
 }
 
 module.exports = { youtubeIntegration: new youtubeIntegration() };

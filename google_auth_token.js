@@ -11,10 +11,10 @@ const PORT = 3000;
 // Load your credentials from environment variables
 const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
-const REDIRECT_URI = "http://localhost:5000/api/youtube/uploadVideoInYoutube"
+const REDIRECT_URI = "http://localhost:5173/api/youtube/uploadVideoInYoutube"
 
 // Scopes for YouTube video upload
-const SCOPES = ["https://www.googleapis.com/auth/youtube.upload"];
+const SCOPES = ["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly"];
 
 const oauth2Client = new google.auth.OAuth2(
   CLIENT_ID,
