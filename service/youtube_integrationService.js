@@ -6,6 +6,8 @@ const {
 } = require("../model/fetch_google_auth_token");
 
 const { z } = require("zod");
+const fs = require("fs");
+
 const {
   updateAccessTokenDataModel,
 } = require("../model/update_access_token_data");
@@ -14,6 +16,7 @@ const {
 const customValidationForFields = (
   numberFields = [],
   stringFields = [],
+  arrayFields = [],
   fileFields = [],
   objectFields = [],
   optionalFields = []
@@ -44,14 +47,28 @@ const customValidationForFields = (
     shape[field.name] = schema;
   });
 
+  // array validation
+  arrayFields.forEach((field) => {
+    shape[field.name] = z.array(z.string(), {
+      required_error: `${field.name} is required`,
+    });
+  });
+
   // file validation
   fileFields.forEach((field) => {
     shape[field.name] = z
       .any()
-      .refine((file) => file && file.size <= field.size, {
-        message: `The file size should not exceed ${Math.round(
-          field.size / 1024 / 1024
-        )} MB`,
+      .refine((file) => {
+        if (!file) return false;
+        let fileSize = file.size;
+        // if it's a ReadStream, get the size from fs
+        if (!fileSize && file.path) {
+          const stats = fs.statSync(file.path);
+          fileSize = stats.size;
+        }
+        return fileSize <= field.size;
+      }, {
+        message: `The file size should not exceed ${Math.round(field.size / 1024 / 1024)} MB`,
       });
   });
 
@@ -62,32 +79,23 @@ const customValidationForFields = (
       throw new Error(`property for ${field.name} must be an array`);
     }
     for (const prop of field.property) {
-      objShape[prop.name] = z.string({
-        required_error: `${prop.name} is required`,
-      });
+      objShape[prop.name] = z.string({ required_error: `${prop.name} is required` });
     }
     shape[field.name] = z.object(objShape);
   });
 
   // optional field validation
   optionalFields.forEach((field) => {
-    if (field.type === "string") {
-      let schema = z.string();
-      if (field.maxLen) {
-        schema = schema.max(field.maxLen, {
-          message: `${field.name} should not exceed ${field.maxLen} characters`,
-        });
-      }
-      shape[field.name] = schema.optional();
-    } else if (field.type === "number") {
-      let schema = z.number();
-      if (field.maxLen) {
-        schema = schema.max(field.maxLen, {
-          message: `${field.name} should not exceed ${field.maxLen}`,
-        });
-      }
-      shape[field.name] = schema.optional();
+    let schema;
+    if (field.type === "string") schema = z.string();
+    else if (field.type === "number") schema = z.number();
+    else if (field.type === "array") schema = z.array(z.string());
+    if (field.maxLen) {
+      schema = schema.max(field.maxLen, {
+        message: `${field.name} should not exceed ${field.maxLen}`,
+      });
     }
+    shape[field.name] = schema.optional();
   });
 
   return z.object(shape);
@@ -104,26 +112,18 @@ class youtubeIntegrationService {
 
   async uploadVideo(requestData) {
 
-    // calling external function to validate the inputs
-    const validateRequestData = customValidationForFields(
-      [],
-      [
-        { name: "clientId" },
-        { name: "clientSecret" },
-        { name: "title", maxLen: 100 },
-        { name: "description", maxLen: 5000 },
-        { name: "tags" },
-        { name: "privacyStatus" },
-      ],
-      [{ name: "filePathOrStream", size: 256 * 1024 ** 3 }],
-      [
-        {
-          name: "tokens",
-          property: [{ name: "access_token" }, { name: "refresh_token" }],
-        },
-      ],
-      []
-    );
+ const validateRequestData = customValidationForFields(
+  [], // numberFields
+  ["clientId", "clientSecret", "title", "description", "privacyStatus"], // stringFields
+  ["tags"], // arrayFields
+  [{ name: "filePathOrStream", size: 256 * 1024 * 1024 }], // fileFields 2 56MB
+  [
+    { 
+      name: "tokens", 
+      property: [{ name: "access_token" }, { name: "refresh_token" }] 
+    }
+  ] // objectFields
+);
 
 
     const { clubId, channelId, ...otherData } = requestData;
@@ -146,9 +146,11 @@ class youtubeIntegrationService {
     console.log("Payload: ", payload);
     const validatedRequestData = validateRequestData.safeParse(payload);
     if (!validatedRequestData.success) {
+      console.log("Contained data");
       const errorMessage = validatedRequestData.error.issues.map(
         (issue) => `${issue.path.join(".")}-${issue.message}`
       );
+      console.log(errorMessage);
       return this.response(400, errorMessage);
     } else {
       const youtubeIntegrationRes =

@@ -1,6 +1,6 @@
 const jwt = require("../utils/jwt");
 const postModel = require("../model/posts");
-const postService = require('../service/postService')
+const youtubeService = require('../service/youtubeService')
 
 // function to get all roles
 const getAllPosts = async (req, res) => {
@@ -44,7 +44,7 @@ const getPostsByClub = async (req, res) => {
         if (!clubId) {
             return res.status(400).json({ error: "club ID is required!" });
         }
-        const posts = await postModel.findById(clubId);
+        const posts = await postModel.findByClub(clubId);
         if (!posts) {
             return res.status(404).json({ error: "posts not found!" });
         }
@@ -74,22 +74,65 @@ const getPostsByUser = async (req, res) => {
     }
 }
 
-
 // Function to create a new role
-const createPost = async (req, res) => {    
-    try {
-        await jwt.verifyToken(req);
-        const { clubId, channelId, scheduledAt, createdBy, platformSpecificData} = req.body;
-        if (!clubId || !scheduledAt || !createdBy || !channelId || !platformSpecificData) {
-            return res.status(400).json({ error: `Required fields are required!` });
-        }
-        const post = postService.createGenericPost (clubId, scheduledAt,  createdBy, channelId, platformSpecificData );
-        return res.status(201).json({ message: "Post created successfully", post });
-    } catch (error) {
-        console.error("Error creating role:", error);
-        return res.status(500).json({ error: "Internal server error" });
+const createPost = async (req, res) => {
+  try {
+    await jwt.verifyToken(req);
+
+    const postData = req.body;
+    const postFile = req.file;
+    console.log("The post data are:", postData);
+
+
+    if (postData.platform) {
     }
-}
+    let post;
+
+    switch (postData.platform.toLowerCase()) {
+      case "facebook":
+        post = await facebookService.createPost(
+          clubId,
+          scheduledAt,
+          createdBy,
+          channelId,
+          platformSpecificData
+        );
+        break;
+      case "instagram":
+        post = await instagramService.createPost(
+          clubId,
+          scheduledAt,
+          createdBy,
+          channelId,
+          platformSpecificData
+        );
+        break;
+      case "youtube":
+        post = await youtubeService.schedulePost(
+          {
+            clubId: postData.clubId,
+            scheduledAt: postData.scheduledAt,
+            createdBy: postData.createdBy,
+            channelId: postData.channelId,
+            title: postData.title,
+            description: postData.description,
+            category: postData.category,
+            tags: postData.tags,
+            selfDeclaredMadeForKids: postData.selfDeclaredMadeForKids,
+            privacyStatus: postData.privacyStatus,
+          },
+          postFile // pass the file as the second argument
+        );
+        break;
+      default:
+        return res.status(400).json({ error: "Unsupported platform!" });
+    }
+    return res.status(201).json({ message: "Post created successfully", post });
+  } catch (error) {
+    console.error("Error creating role:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
 
 const updatePost = async (req, res) => {
     try {

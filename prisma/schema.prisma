@@ -107,8 +107,8 @@ model Post {
 
 model PostChannel {
   id         Int            @id @default(autoincrement())
-  postId     Int
   channelId  Int
+  postId     Int
   is_active  Boolean        @default(true)
   instagram  InstagramPost?
   linkedin   LinkedInPost?
@@ -124,6 +124,8 @@ model Platform {
   createdAt           DateTime              @default(now())
   is_active           Boolean               @default(true)
   updatedAt           DateTime              @updatedAt
+  navigate            String?
+  description         String?
   channels            Channel[]
   integrationSettings IntegrationSettings[]
   formTemplate        FormTemplate?   // one-to-one relation

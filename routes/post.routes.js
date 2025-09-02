@@ -1,5 +1,7 @@
 const express= require('express')
 const router = express.Router()
+const multer = require('multer');
+const upload = multer({ dest: 'uploads/' }); // temp storage folder
 
 const postsController = require('../controller/posts.controller')
 
@@ -11,7 +13,7 @@ router.get('/user/:userId', postsController.getPostsByUser);
 
 router.get('/:postId', postsController.getPostById);
 
-router.post('/', postsController.createPost);
+router.post('/', upload.single('video'), postsController.createPost);
 
 router.patch('/:postId', postsController.updatePost);
 

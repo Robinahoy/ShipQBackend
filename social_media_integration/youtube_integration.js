@@ -45,7 +45,7 @@ class youtubeIntegration {
       mediaBody = fs.createReadStream(tempPath);
 
       // 2️⃣ File path string
-    } else if (typeof filePathOrStream === "string") {
+    } else if (typeof filePathOrStream === "string") {x
       if (!fs.existsSync(filePathOrStream))
         throw new Error("Video file does not exist");
       mediaBody = fs.createReadStream(filePathOrStream);

@@ -1,6 +1,9 @@
 const axios = require("axios");
 require("dotenv").config();
 const { google } = require("googleapis");
+const postModel = require("../model/posts");
+const storeFile = require("../utils/storeFile")
+
 
 // Youtube specific function
 const exchangeCodeForTokens = async (authCode) => {
@@ -87,7 +90,76 @@ const getChannelDetails = async (tokenResponse) => {
   }
 };
 
+const schedulePost = async (postData, postFile) => {
+    try {
+const scheduledAtUTC = new Date(postData.scheduledAt); // Date object, already UTC if ISO string
+
+console.log("DB scheduledAt:", scheduledAtUTC.toISOString());
+console.log("Current time:", new Date().toISOString());
+
+console.log("the schedukled time is:",scheduledAtUTC);
+        // 1. Create generic post
+        const genericPost = await postModel.createPost({
+          title: postData.title,
+          caption: postData.caption,
+          clubId: postData.clubId,
+          createdBy: postData.createdBy,
+          scheduledAt:scheduledAtUTC,
+        });
+
+        console.log("The post data from the db are:", genericPost);
+
+        // 2. Create channel post
+        const channelPosts = await postModel.createChannelPost({
+          channelId: postData.channelId,
+          postId: genericPost.id,
+        });
+
+        // 3. Store the uploaded file and get the path
+        let videoUrl = null;
+        if (postFile) {
+          videoUrl = storeFile(postFile);
+        }
+
+        console.log("The channel post data are:", channelPosts);
+
+        // parse the string tags into normal array
+        if (typeof postData.tags === "string") {
+          postData.tags = JSON.parse(postData.tags);
+        }
+
+        // Convert the string value to boolean
+        postData.selfDeclaredMadeForKids =
+          postData.selfDeclaredMadeForKids === "true";
+
+        // 4. Create YouTube post
+        const youtubePost = await postModel.createYoutubePost({
+          postChannelId: channelPosts.id,
+          title: postData.title,
+          description: postData.description,
+          videoUrl, // stored file path
+          tags: postData.tags,
+          category: postData.category,
+          privacyStatus: postData.privacyStatus,
+          selfDeclaredMadeForKids: postData.selfDeclaredMadeForKids,
+        });
+
+        return youtubePost;
+
+    } catch (error) {
+        console.error("Error scheduling YouTube post:", error);
+        throw new Error("Failed to schedule post. Please try again.");
+    }
+};
+
+const uploadPost = async (postData)=> {
+  
+}
+
+
 module.exports = {
   exchangeCodeForTokens,
   getChannelDetails,
+  schedulePost,
+  uploadPost
 };

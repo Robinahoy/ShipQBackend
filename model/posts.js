@@ -26,7 +26,7 @@ const findByUser = async (userId) => {
 
 
 const findById = async (id) => {
-  const post = await prisma.posts.findUnique({
+  const post = await prisma.post.findUnique({
     where: {
       id: parseInt(id),
     },
@@ -34,15 +34,47 @@ const findById = async (id) => {
   return post;
 }   
 
-const create = async (name) => {
+const createPost = async (data) => {
   const post = await prisma.post.create({
     data: {
-      name,
-      createdAt: now,
-      updatedAt: now,
+      title : data.title,
+      caption : data.caption,
+      clubId : parseInt(data.clubId),
+      createdBy : parseInt(data.createdBy),
+      scheduledAt : data.scheduledAt,
+      createdAt: now
     },
   });
   return post;
+}
+
+const createChannelPost = async (data) => {
+  const channelPost = await prisma.postChannel.create({
+    data : {
+      channelId : parseInt(data.channelId),
+      postId : parseInt(data.postId)
+    }
+  })
+
+  return channelPost;
+}
+
+
+const createYoutubePost = async(data)=> {
+  const youtubePost = await prisma.youTubePost.create({
+    data : {
+      postChannelId : parseInt(data.postChannelId),
+      title : data.title,
+      description : data.description || "",
+      videoUrl : data.videoUrl,
+      tags : data.tags,
+      categoryId : parseInt(data.category),
+      privacyStatus : data.privacyStatus,
+      selfDeclaredMadeForKids :  data.selfDeclaredMadeForKids
+    }
+  })
+
+  return youtubePost;
 }
 
 
@@ -62,6 +94,8 @@ module.exports = {
   findById,
   findByClub,
   findByUser,
-  create, 
+  createPost, 
+  createChannelPost,
+  createYoutubePost,
   update
 }

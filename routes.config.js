@@ -28,6 +28,8 @@ router.use('/channels', require('./routes/channel.routes'))
 
 router.use('/template', require('./routes/formTemplate.routes'))
 
+router.use('/posts', require('./routes/post.routes'))
+
 
 
 //router for youtube 

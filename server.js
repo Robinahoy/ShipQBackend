@@ -2,6 +2,8 @@ const express = require("express");
 const session = require("express-session");
 const passport = require("passport");
 const compression = require('compression');
+const runScheduler = require("./utils/schedular");
+
 require("./service/authService"); // Your Passport Google strategy config
 const apiRoutes = require("./routes.config"); // Your API routes
 const cors = require('cors');
@@ -11,6 +13,9 @@ const port = 5000;
 
 // Enable compression for all responses
 app.use(compression());
+app.use(express.json());
+runScheduler(); 
+
 
 // Middleware to parse JSON requests
 app.use(express.json());
