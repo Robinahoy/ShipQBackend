@@ -31,11 +31,14 @@ const exchangeCodeForTokens = async (authCode) => {
     );
 
     console.log("✅ Token exchange successful!", response.data);
+    const expiryDate = new Date(Date.now() + response.data.expires_in * 1000);
+    console.log("The expiry date is:", expiryDate);
+
 
     return {
       accessToken: response.data.access_token,
       refreshToken: response.data.refresh_token,
-      expiresIn: response.data.expires_in,
+      expiresIn: expiryDate,
     };
   } catch (err) {
     console.error(
@@ -76,12 +79,7 @@ const getChannelDetails = async (tokenResponse) => {
     console.log("Channel details:", response);
 
     const channel = response.data.items[0];
-    console.log("Channel details:", channel);
-    // console.log("Channel ID:", channel.id);
-    // console.log("Title:", channel.snippet.title);
-    // console.log("Description:", channel.snippet.description);
-    // console.log("Subscribers:", channel.statistics.subscriberCount);
-    // console.log("Profile Image:", channel.snippet.thumbnails.default.url);
+    console.log("Channel details:", channel);;
 
     return channel;
   } catch (err) {
@@ -90,18 +88,63 @@ const getChannelDetails = async (tokenResponse) => {
   }
 };
 
+const getPostDetails = async (tokenResponse, videoId, channelId, startDate, endDate) => {
+  if (!tokenResponse || (!tokenResponse.accessToken && !tokenResponse.refreshToken))
+    throw new Error("Missing tokens");
+
+  const oauth2Client = new google.auth.OAuth2(process.env.CLIENT_ID, process.env.CLIENT_SECRET);
+
+  // Set initial credentials
+  oauth2Client.setCredentials({
+    access_token: tokenResponse.accessToken,
+    refresh_token: tokenResponse.refreshToken,
+  });
+
+  // Refresh if expired
+  if (new Date() >= new Date(tokenResponse.expiryDate)) {
+    const newTokens = await oauth2Client.refreshToken(tokenResponse.refreshToken);
+    oauth2Client.setCredentials({
+      access_token: newTokens.credentials.access_token,
+      refresh_token: newTokens.credentials.refresh_token,
+    });
+    // Update DB here with new access token & expiry if needed
+  }
+
+  const youtubeAnalytics = google.youtubeAnalytics({ version: "v2", auth: oauth2Client });
+
+  try {
+    const res = await youtubeAnalytics.reports.query({
+      ids: `channel==${channelId}`,
+      startDate: startDate,
+      endDate: endDate,
+      metrics: "views,likes,comments,estimatedMinutesWatched",
+      dimensions: "video",
+      filters: `video==${videoId}`,
+    });
+
+    if (!res.data.rows || !res.data.rows.length) {
+      return { message: "No analytics data available yet." };
+    }
+
+    return res.data;
+  } catch (err) {
+    console.error("Error fetching post details:", err);
+    throw err;
+  }
+};
+
 const schedulePost = async (postData, postFile) => {
     try {
 const scheduledAtUTC = new Date(postData.scheduledAt); // Date object, already UTC if ISO string
 
-console.log("DB scheduledAt:", scheduledAtUTC.toISOString());
+console.log("DB scheduledAt:", scheduledAtUTC);
 console.log("Current time:", new Date().toISOString());
 
 console.log("the schedukled time is:",scheduledAtUTC);
         // 1. Create generic post
         const genericPost = await postModel.createPost({
           title: postData.title,
-          caption: postData.caption,
+          caption: postData.description,
           clubId: postData.clubId,
           createdBy: postData.createdBy,
           scheduledAt:scheduledAtUTC,
@@ -137,7 +180,7 @@ console.log("the schedukled time is:",scheduledAtUTC);
           postChannelId: channelPosts.id,
           title: postData.title,
           description: postData.description,
-          videoUrl, // stored file path
+          videoUrl,
           tags: postData.tags,
           category: postData.category,
           privacyStatus: postData.privacyStatus,
@@ -161,5 +204,9 @@ module.exports = {
   exchangeCodeForTokens,
   getChannelDetails,
   schedulePost,
+  getPostDetails,
   uploadPost
 };
+
+
+// Note : need to change the getPostdetails to fetch from the db with condition (3 hrs)

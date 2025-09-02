@@ -39,19 +39,65 @@ const getPostById = async (req, res) => {
 
 const getPostsByClub = async (req, res) => {
     try {
-        await jwt.verifyToken(req);
-        const clubId = req.params.clubId;
-        if (!clubId) {
-            return res.status(400).json({ error: "club ID is required!" });
-        }
-        const posts = await postModel.findByClub(clubId);
-        if (!posts) {
-            return res.status(404).json({ error: "posts not found!" });
-        }
-        return res.status(200).json({ message: "Posts details fetched successfully", posts });
+      await jwt.verifyToken(req);
+      const clubId = req.params.clubId;
+      if (!clubId) {
+        return res.status(400).json({ error: "club ID is required!" });
+      }
+      const posts = await postModel.findByClub(clubId);
+      if (!posts) {
+        return res.status(404).json({ error: "posts not found!" });
+      }
+
+      const mapPostsForResponse = (posts) => {
+        return posts.map((post) => {
+          return {
+            id: post.id,
+            title: post.title,
+            caption: post.caption,
+            content: post.content,
+            status: post.status,
+            scheduledAt: post.scheduledAt,
+            publishedAt: post.publishedAt,
+            createdAt: post.createdAt,
+            updatedAt: post.updatedAt,
+            createdBy: post.User?.name || null,
+            clubId: post.clubId,
+            is_active: post.is_active,
+            platforms: post.postChannels
+              ?.filter((pc) => pc.is_active)
+              .map((pc) => {
+                // Find the first platform with data
+                const platformEntry = Object.entries(pc).find(
+                  ([key, value]) =>
+                    ["youtube", "instagram", "linkedin"].includes(key) &&
+                    value !== null
+                );
+
+                if (!platformEntry) return null;
+
+                const [platformKey, platformData] = platformEntry;
+
+                return {
+                  platform: pc.channel?.platform?.name || platformKey,
+                  analytics: platformData.analytics || null,
+                  videoId: platformData.videoId || null,
+                  title: platformData.title || null,
+                  tags: platformData.tags || [],
+                };
+              })
+              .filter(Boolean), // remove null entries
+          };
+        });
+      };
+
+      return res.status(200).json({
+        message: "Posts details fetched successfully",
+        post : mapPostsForResponse(posts),
+      });
     } catch (error) {
-        console.error("Error fetching post by club ID:", error);
-        return res.status(500).json({ error: "Internal server error" });
+      console.error("Error fetching post by club ID:", error);
+      return res.status(500).json({ error: "Internal server error" });
     }
 }
 

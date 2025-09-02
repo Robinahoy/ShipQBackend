@@ -7,12 +7,22 @@ const findAll = async () => {
 }
 
 const findByClub = async (clubId) => {
-  const post = await prisma.post.findMany({
-    where: {
-      clubId: parseInt(clubId),
+const posts = await prisma.post.findMany({
+    where: { clubId: parseInt(clubId) },
+    include: {
+      User: { select: { name: true } },
+      postChannels: {
+        where: { is_active: true },
+        include: {
+          channel: { select: { platform: { select: { name: true } } } },
+          youtube: true,
+          instagram: true,
+          linkedin: true,
+        },
+      },
     },
   });
-  return post;
+  return posts;
 } 
 
 const findByUser = async (userId) => {

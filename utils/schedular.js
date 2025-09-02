@@ -50,11 +50,10 @@ const runScheduledPosts = () => {
           clubId: post.clubId,
           channelId: channelPost.channelId,
           filePathOrStream: videoStream,
-          selfDeclaredMadeForKids : youtubePost.selfDeclaredMadeForKids
+          selfDeclaredMadeForKids: youtubePost.selfDeclaredMadeForKids,
         });
 
-
-        await youtubeIntegrationService.uploadVideo({
+        const videoData = await youtubeIntegrationService.uploadVideo({
           title: youtubePost.title,
           description: youtubePost.description,
           tags: youtubePost.tags,
@@ -62,13 +61,22 @@ const runScheduledPosts = () => {
           clubId: post.clubId,
           channelId: channelPost.channelId,
           filePathOrStream: videoStream,
-          selfDeclaredMadeForKids : youtubePost.selfDeclaredMadeForKids
+          selfDeclaredMadeForKids: youtubePost.selfDeclaredMadeForKids,
         });
+
+        console.log("The video data are:", videoData.data.id);
 
         await prisma.post.update({
           where: { id: post.id },
           data: { status: "completed" },
         });
+
+        const youtubeData = await prisma.youTubePost.update({
+          where: { id: youtubePost.id },
+          data: { videoId: videoData.data.id },
+        });
+
+        console.log("The video id is:", youtubeData);
 
         console.log(`Post ${post.id} uploaded and marked as completed.`);
       }

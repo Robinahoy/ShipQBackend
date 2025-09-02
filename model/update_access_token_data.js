@@ -6,7 +6,7 @@ const updateAccessTokenDataModel = async (channelId, requestData) => {
     console.log(requestData);
     const updateAccessToken = await prisma.channel.update({
       where: {
-        id: channelId,
+        id: parseInt(channelId),
       },
       data: {
         accessToken: requestData.accessToken,

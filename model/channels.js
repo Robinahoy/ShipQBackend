@@ -43,7 +43,7 @@ const create = async (tokenResponse, channelDetails, clubId, platformId) => {
       pageName: channelDetails.snippet.title,
       accessToken: tokenResponse.accessToken,
       refreshToken: tokenResponse.refreshToken,
-      expiryDate: tokenResponse.expiryDate,
+      expiryDate: tokenResponse.expiresIn,
       club: { connect: { id: parseInt(clubId) } },       // required relation
       platform: { connect: { id: parseInt(platformId) } }, // required relation
     },

@@ -32,6 +32,7 @@ const fetchUserGoogleAuthTokenModel = async (clubId, channelId) => {
       select: {
         accessToken: true,
         refreshToken: true,
+        expiryDate : true
       },
     });
 
@@ -46,6 +47,7 @@ const fetchUserGoogleAuthTokenModel = async (clubId, channelId) => {
     return customResponse(200, "Access token fetched", {
       access_token: channelToken.accessToken,
       refresh_token: channelToken.refreshToken,
+      expiryDate : channelToken.expiryDate
     });
   } catch (e) {
     return customResponse(500, `Error in fetching access token: ${e.message}`);

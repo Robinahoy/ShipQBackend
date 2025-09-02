@@ -144,6 +144,7 @@ model InstagramPost {
 
 model YouTubePost {
   id            Int         @id @default(autoincrement())
+  videoId       String?        
   postChannelId Int         @unique
   title         String?
   description   String?
@@ -153,8 +154,25 @@ model YouTubePost {
   privacyStatus String  // Needed to be sent from client side and the options are : "public", "unlisted", private
   selfDeclaredMadeForKids   Boolean  
   is_active     Boolean     @default(true)
+  analytics                  Json? 
+  youtubeComment    YouTubeComment[]
   postChannel   PostChannel @relation(fields: [postChannelId], references: [id])
 }
+
+
+model YouTubeComment {
+  id        Int         @id @default(autoincrement())
+  youtubePostId    Int
+  author    String
+  text      String
+  likes     Int         @default(0)
+  createdAt DateTime    @default(now())
+
+  post      YouTubePost @relation(fields: [youtubePostId], references: [id])
+}
+
+
+
 
 model LinkedInPost {
   id            Int         @id @default(autoincrement())
