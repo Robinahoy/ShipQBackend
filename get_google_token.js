@@ -30,6 +30,6 @@ async function exchangeCodeForTokens(authCode) {
 }
 
 // Replace this with your actual "4/OA..." code from Google redirect
-const AUTH_CODE = "4/0AVMBsJhG5y7Mp-H8jfU-v4uCYK7Gy2qqmCbYsaQkwYzyHNoVhIn_pYPrfpP5U2m5eZHAfA";
+const AUTH_CODE = "4/0AVMBsJgTmweJlvKMWafuQr3kMC_l5Jri3uUxdRTDIlIR8cgh47GN8p-l33TKodIZJx_xlA";
 
 exchangeCodeForTokens(AUTH_CODE);

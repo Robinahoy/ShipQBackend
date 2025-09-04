@@ -14,7 +14,7 @@ const CLIENT_SECRET = process.env.CLIENT_SECRET;
 const REDIRECT_URI = "http://localhost:5173/api/youtube/uploadVideoInYoutube"
 
 // Scopes for YouTube video upload
-const SCOPES = ["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly"];
+const SCOPES = ["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/yt-analytics.readonly",   "https://www.googleapis.com/auth/youtube.force-ssl"];
 
 const oauth2Client = new google.auth.OAuth2(
   CLIENT_ID,

@@ -20,20 +20,65 @@ const getAllPosts = async (req, res) => {
 // Function to get role by ID
 const getPostById = async (req, res) => {
     try {
-        await jwt.verifyToken(req);
-        const postId = req.params.roleId;
-        if (!postId) {
-            return res.status(400).json({ error: "Role ID is required!" });
-        }
-        const post = await postModel.findById(postId);
-        if (!post) {
-            return res.status(404).json({ error: "Post not found!" });
-        }
-        return res.status(200).json({ message: "Post details fetched successfully", post });
+      await jwt.verifyToken(req);
+      const postId = req.params.postId;
+      const platform = req.query.platform; // e.g., ?platform=facebook
+      if (!postId) {
+        return res.status(400).json({ error: "Post ID is required!" });
+      }
+
+      let post;
+
+      switch (platform ? platform.toLowerCase() : "") {
+        case "facebook":
+          // post = await facebookService.getPostDetails(postId);
+          break;
+        case "instagram":
+          // post = await instagramService.getPostDetails(postId);
+          break;
+        case "youtube":
+          post = await youtubeService.getPostDetails(postId);
+          break;
+      }
+      if (!post) {
+        return res.status(404).json({ error: "Post not found!" });
+      }
+      return res
+        .status(200)
+        .json({ message: "Post details fetched successfully", post });
     } catch (error) {
-        console.error("Error fetching post by ID:", error);
-        return res.status(500).json({ error: "Internal server error" });
+      console.error("Error fetching post by ID:", error);
+      return res.status(500).json({ error: "Internal server error" });
     }
+}
+
+
+const deleteComment = async (req, res) => {
+  try {
+    await jwt.verifyToken(req); 
+    const { commentId } = req.params;
+    const { platform, channelId } = req.query; // e.g., ?platform=youtube
+    if (!commentId) {
+      return res.status(400).json({ error: "Comment ID is required!" });
+    } 
+
+    if (!platform) {
+      return res.status(400).json({ error: "Platform is required!" });
+    } 
+
+    // Delete comments based on the platform
+    switch (platform ? platform.toLowerCase() : "") {
+      case "youtube":
+        await youtubeService.deleteComment(commentId, );
+        break;
+      default:
+        return res.status(400).json({ error: "Unsupported platform!" });
+    }
+    return res.status(200).json({ message: "Comment deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting comment:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
 }
 
 
@@ -230,6 +275,7 @@ module.exports = {
     getAllPosts,    
     getPostById,
     getPostsByClub,
+    deleteComment,
     getPostsByUser,
     createPost,
     updatePost,

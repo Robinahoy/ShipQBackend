@@ -2,7 +2,9 @@ const axios = require("axios");
 require("dotenv").config();
 const { google } = require("googleapis");
 const postModel = require("../model/posts");
-const storeFile = require("../utils/storeFile")
+const channelModel = require("../model/channels");
+const storeFile = require("../utils/storeFile");
+const e = require("express");
 
 
 // Youtube specific function
@@ -88,50 +90,169 @@ const getChannelDetails = async (tokenResponse) => {
   }
 };
 
-const getPostDetails = async (tokenResponse, videoId, channelId, startDate, endDate) => {
-  if (!tokenResponse || (!tokenResponse.accessToken && !tokenResponse.refreshToken))
-    throw new Error("Missing tokens");
+const getPostDetails = async (postId) => {
+  const postDetails = await postModel.findById(postId);
 
-  const oauth2Client = new google.auth.OAuth2(process.env.CLIENT_ID, process.env.CLIENT_SECRET);
+  console.dir(postDetails, { depth: null });
+
+  const oauth2Client = new google.auth.OAuth2(
+    process.env.CLIENT_ID,
+    process.env.CLIENT_SECRET
+  );
 
   // Set initial credentials
   oauth2Client.setCredentials({
-    access_token: tokenResponse.accessToken,
-    refresh_token: tokenResponse.refreshToken,
+    access_token: postDetails.postChannels[0].channel.accessToken,
+    refresh_token: postDetails.postChannels[0].channel.refreshToken,
   });
 
   // Refresh if expired
-  if (new Date() >= new Date(tokenResponse.expiryDate)) {
-    const newTokens = await oauth2Client.refreshToken(tokenResponse.refreshToken);
+  if (new Date() >= new Date(postDetails.postChannels[0].channel.expiryDate)) {
+    const newTokens = await oauth2Client.refreshToken(
+      postDetails.postChannels[0].channel.refreshToken
+    );
+    console.log("The new tokens are:", newTokens);
     oauth2Client.setCredentials({
-      access_token: newTokens.credentials.access_token,
-      refresh_token: newTokens.credentials.refresh_token,
+      access_token: newTokens.tokens.access_token,
+      refresh_token: postDetails.postChannels[0].channel.refreshToken,
     });
-    // Update DB here with new access token & expiry if needed
+    // Update DB here with new access token ...................................................Need to implement.........................................................................
+    // await channelModel.updateChannelTokens(
+    //   postDetails.postChannels[0].channel.id,
+    //   {
+    //     accessToken: newTokens.tokens.access_token,
+    //     expiryDate: new Date(Date.now() + newTokens.tokens.expires_in * 1000),
+    //   }
+    // );
+    console.log("Access token refreshed and updated in DB");
   }
 
-  const youtubeAnalytics = google.youtubeAnalytics({ version: "v2", auth: oauth2Client });
+  // const youtubeAnalytics = google.youtubeAnalytics({
+  //   version: "v2",
+  //   auth: oauth2Client,
+  // });
+
+  const youtube = google.youtube({ version: "v3", auth: oauth2Client });
+
+  // To get last 30 days data by default
+  const today = new Date();
+  const last30 = new Date();
+  last30.setDate(today.getDate() - 30);
+
+  // try {
+  //   const res = await youtubeAnalytics.reports.query({
+  //     ids: `channel==MINE`,
+  //     startDate:  startDate || last30.toISOString().split("T")[0],
+  //     endDate:  endDate || today.toISOString().split("T")[0],
+  //     metrics: "views,likes,comments,estimatedMinutesWatched",
+  //     dimensions: "video",
+  //     filters: `video==${postDetails.postChannels[0].youtube.videoId}`,
+  //   });
+
+  //   console.dir(res.data, { depth: null });
+
+  //   if (!res.data.rows || !res.data.rows.length) {
+  //     return { message: "No analytics data available yet." };
+  //   }
+
+  //   return res.data;
+  // } catch (err) {
+  //   console.error("Error fetching post details:", err);
+  //   throw err;
+  // }
 
   try {
-    const res = await youtubeAnalytics.reports.query({
-      ids: `channel==${channelId}`,
-      startDate: startDate,
-      endDate: endDate,
-      metrics: "views,likes,comments,estimatedMinutesWatched",
-      dimensions: "video",
-      filters: `video==${videoId}`,
+    const res = await youtube.videos.list({
+      part: "statistics,snippet", // snippet optional, includes title, description
+      id: postDetails.postChannels[0].youtube.videoId,
     });
 
-    if (!res.data.rows || !res.data.rows.length) {
-      return { message: "No analytics data available yet." };
+    if (!res.data.items || !res.data.items.length) {
+      return { message: "Video not found." };
     }
 
-    return res.data;
+    const video = res.data.items[0];
+    const stats = video.statistics;
+
+    try {
+      const commentsResponse = await youtube.commentThreads.list({
+        part: "snippet, replies",
+        videoId: postDetails.postChannels[0].youtube.videoId,
+        maxResults: 50, // max per page, use pagination for more
+        order: "time", // or "time" for newest first
+        textFormat: "plainText", // returns plain text comments
+      });
+
+      // To get all comment replies that are related to an parent comment
+      //       const repliesResponse = await youtube.comments.list({
+      //   part: "snippet",
+      //   parentId: PARENT_COMMENT_ID,
+      //   maxResults: 50,
+      //   textFormat: "plainText",
+      // });
+
+      if (!commentsResponse.data.items || !commentsResponse.data.items.length) {
+        return { message: "No comments found." };
+      }
+
+      // Map results to a simpler structure
+      const comments = commentsResponse.data.items.map((item) => ({
+        commentId: item.id,
+        author: item.snippet.topLevelComment.snippet.authorDisplayName,
+        text: item.snippet.topLevelComment.snippet.textDisplay,
+        likeCount: item.snippet.topLevelComment.snippet.likeCount,
+        publishedAt: item.snippet.topLevelComment.snippet.publishedAt,
+      }));
+
+      return {
+        status : postDetails.status,
+        videoId: video.id,
+        title: video.snippet?.title,
+        views: stats.viewCount || 0,
+        likes: stats.likeCount || 0,
+        commentsCount: stats.commentCount || 0,
+        description : video.snippet?.description || "",
+        tags : video.snippet?.tags || [],
+        createdAt : video.snippet?.publishedAt || null,
+        estimatedMinutesWatched: stats.estimatedMinutesWatched || 0,
+        comments,
+      };
+    } catch (err) {
+      console.error("Error fetching comments:", err);
+      throw err;
+    }
   } catch (err) {
-    console.error("Error fetching post details:", err);
+    console.error("Error fetching real-time video stats:", err);
     throw err;
   }
 };
+
+
+// Function to delete comment - need to pass the postId to get the channel details
+const deleteComment = async (commentId, postId) => {
+
+  const channelData = await postModel.findById(postId);
+  console.log("The channel data is:", channelData);
+
+    const oauth2Client = new google.auth.OAuth2(process.env.CLIENT_ID, process.env.CLIENT_SECRET);
+
+  // Set initial credentials
+  oauth2Client.setCredentials({
+    access_token: postDetails.postChannels[0].channel.accessToken,
+    refresh_token: postDetails.postChannels[0].channel.refreshToken,
+  });
+
+
+  const youtube = google.youtube({ version: "v3", auth: oauth2Client });
+  try {
+    await youtube.comments.delete({ id: commentId });
+    console.log(`Comment ${commentId} deleted successfully.`);
+  } catch (err) {
+    console.error("Error deleting comment:", err);
+    throw err;
+  }
+};
+
 
 const schedulePost = async (postData, postFile) => {
     try {
@@ -140,7 +261,7 @@ const scheduledAtUTC = new Date(postData.scheduledAt); // Date object, already U
 console.log("DB scheduledAt:", scheduledAtUTC);
 console.log("Current time:", new Date().toISOString());
 
-console.log("the schedukled time is:",scheduledAtUTC);
+console.log("the schedukled time is:",scheduledAtUTC);  
         // 1. Create generic post
         const genericPost = await postModel.createPost({
           title: postData.title,
@@ -205,7 +326,8 @@ module.exports = {
   getChannelDetails,
   schedulePost,
   getPostDetails,
-  uploadPost
+  uploadPost,
+  deleteComment
 };
 
 

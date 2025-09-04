@@ -1,3 +1,4 @@
+const { templateLiteral } = require("zod");
 const { prisma } = require("../config/prisma.config");
 const now = new Date();
 
@@ -36,13 +37,58 @@ const findByUser = async (userId) => {
 
 
 const findById = async (id) => {
+  const parsedId = Number(id);
+  if (isNaN(parsedId)) throw new Error("Invalid Post ID");
+
   const post = await prisma.post.findUnique({
-    where: {
-      id: parseInt(id),
+    where: { id: parsedId },
+    include: {
+      postChannels: {
+        where : {
+          postId : parsedId,
+        },
+        select: {
+          channelId: true,
+          youtube: {
+            select: {
+              videoId: true,
+              title: true,
+              description: true,
+              tags: true,
+              categoryId: true,
+              privacyStatus: true,
+              selfDeclaredMadeForKids: true,
+              analytics: true,
+            },
+          },
+          instagram: true,
+          linkedin: true,
+          channel: {
+            select: {
+              accessToken: true,
+              refreshToken: true,
+              pageName: true,
+              pageId: true, 
+              expiryDate : true
+            },
+          },
+        },
+      },
+      User: {
+        select: {
+          name: true,
+        },
+      },
     },
   });
+
+  if (!post) {
+    throw new Error(`Post with id ${id} not found`);
+  }
+
   return post;
-}   
+};
+  
 
 const createPost = async (data) => {
   const post = await prisma.post.create({

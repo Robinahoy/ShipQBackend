@@ -17,4 +17,6 @@ router.post('/', upload.single('video'), postsController.createPost);
 
 router.patch('/:postId', postsController.updatePost);
 
+router.delete('/comment/:commentId', postsController.deleteComment);
+
 module.exports = router;
